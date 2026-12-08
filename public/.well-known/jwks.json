@@ -1,0 +1,13 @@
+{
+  "keys": [
+    {
+      "kty": "EC",
+      "x": "yqq1nzhan_D7Xim94w0FWSCaEgIssXURcNqOzUNFtgI",
+      "y": "N8WMgvhzoxtsiHyv_8pmqLpW3nvhVN0cocd4qYRvoFU",
+      "crv": "P-256",
+      "kid": "peshie-preview-2026-01",
+      "alg": "ES256",
+      "use": "sig"
+    }
+  ]
+}
