@@ -1,6 +1,5 @@
 import { getSupabaseAdminClient } from '@/lib/supabase/server';
 
-export const dynamic = 'force-dynamic';
 
 const noStore = { 'Cache-Control': 'no-store' };
 
@@ -47,16 +46,4 @@ export async function GET(request: Request) {
       if (!deleteError) removed += jobs.length;
     }
 
-    const pending = Math.max((count ?? data?.length ?? 0) - removed, 0);
-    return Response.json(
-      { processed: data?.length ?? 0, removed, pending },
-      { headers: noStore }
-    );
-  } catch (error) {
-    console.error('Scheduled private media cleanup failed.', error);
-    return Response.json(
-      { error: 'Scheduled private media cleanup failed.' },
-      { status: 503, headers: noStore }
-    );
-  }
-}
+    const p¶»§q«^
