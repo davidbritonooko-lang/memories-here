@@ -131,7 +131,7 @@ Migrations 008–011 were applied to the isolated Preview Neon branch and record
 - Node.js 26.14 used for checks (the ephemeral box's default Node 25.9 does not satisfy the repository's `26.x` engine requirement).
 - `tsc --noEmit`: passed.
 - ESLint: passed with no warnings.
-- Vitest: 18 test files, 166 tests passed before the final migration assertion additions; rerun the suite after the final commit for the authoritative count.
+- Vitest: 18 test files, 168 tests passed in the final local validation run.
 - `next build`: passed; `/api/export`, `/memories`, `/journey`, `/collections` and `/rediscover` are included in the build output.
 - `npm audit --audit-level=high`: zero vulnerabilities.
 - ZIP archive stream tests cover a manifest, a media stream and an empty-media archive. Export-route tests cover unauthenticated and cross-origin rejection. Full authenticated Preview archive download remains unverified.

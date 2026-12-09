@@ -1,6 +1,6 @@
 # Peshie — Her World
 
-Peshie is a private personal archive for moments, photos, videos, notes, and soundtracks. The application uses Next.js 16, React 19, TypeScript, Neon PostgreSQL, Neon Data API, and Neon Object Storage.
+Peshie is a private personal world for preserving, organising and rediscovering meaningful life experiences. Memories are the core record; timelines, Life Chapters, Collections, media and Soundtrack add context around them. The application uses Next.js 16, React 19, TypeScript, Neon PostgreSQL, Neon Data API, and Neon Object Storage.
 
 ## Architecture
 
@@ -17,23 +17,22 @@ The browser never receives the PostgreSQL connection string, object-storage cred
 
 ## Implemented product areas
 
-| Phase | Product area | Current implementation |
-|---|---|---|
-| 1–3 | Foundation, design system, application shell | Next.js app, shared UI primitives, responsive navigation and layout |
-| 4 | World identity | Hashed recovery identity, HttpOnly session cookie, short-lived ES256 world JWT |
-| 5–6 | Database and storage | Neon schema, world-scoped RLS, private object bucket and presigned URLs |
-| 7 | Media management | Photo/video upload and media association workflows |
-| 8–9 | Music engine and soundtrack library | Track management, playback queue and soundtrack browsing |
-| 10–12 | Moments | Moment creation, listing, detail presentation and associated media/soundtrack data |
-| 13 | Archive | Transactional archive/restore/purge with a durable media-cleanup outbox |
-| 14–16 | PeshTok | Short-video feed, playback, comments and likes |
-| 17 | Installation | Installability detection and PWA manifest/service worker support |
-| 18 | Offline | Opt-in, world-scoped media caching; application routes still require connectivity |
-| 19 | Theme | Light/dark theme support following the device preference, with an in-app setting |
-| 20 | Settings | World preference controls and cloud persistence |
-| 21 | Home | Recent activity, library summaries and contextual greeting |
+| Product area | Current implementation |
+|---|---|
+| Personal world | Hashed recovery identity, HttpOnly session cookie, short-lived ES256 world JWT and world-scoped RLS |
+| Memories | Create, edit, draft, archive, media associations, reflection, category, tags and indexed full-text search |
+| Journey | Chronological year timeline and optional Life Chapters with one primary chapter association per memory |
+| Collections | Curated groups that reference memories without duplicating records or media |
+| Rediscover | On This Day query for saved memories from previous years |
+| Media | Private photo/video/audio storage, signed URLs, upload validation and cleanup outbox |
+| Soundtrack | Private track library and playback; upload-rights confirmation is required and recorded immutably |
+| Peshtok | Private short-form video journal with personal notes; cross-world social sharing is not enabled |
+| Archive | Transactional archive/restore/purge with durable media cleanup |
+| Data portability | Authenticated streaming ZIP export with JSON manifest and original media files |
+| Settings and Home | World preferences, theme, offline-cache controls, recent-memory summary and product navigation |
 
-The phase labels reflect the implementation history in this repository; they are not a substitute for a separate product acceptance specification. A successful build and unit-test suite do not establish that every workflow has been verified on physical mobile devices.
+The application is intentionally private-first. Public profiles, cross-world sharing, AI-assisted organisation, notifications, subscriptions and billing are not implemented. The current archive export is not password-encrypted and should be stored securely. Large-export runtime limits still require Preview load testing.
+
 
 ## Requirements
 
@@ -99,10 +98,10 @@ npm test
 npm run build
 ~~~
 
-Unit tests use local-only client configuration and do not require a live Neon project. Live database policies, migrations, object-storage CORS and signed uploads, scheduled cleanup, and authenticated multi-device recovery must be verified against the non-production Preview project before production release.
+Unit tests use local-only client configuration and do not require a live Neon project. Live database policies, migrations, object-storage CORS and signed uploads, the authenticated archive-download round-trip, scheduled cleanup, and authenticated multi-device recovery must be verified against the non-production Preview project before production release.
 
 ## Deployment notes
 
-The Preview Vercel project is configured independently from production. Its Neon credentials and signing keys are scoped to the fix/release-hardening Preview branch. SQL migrations are applied separately; deploying the Next.js application does not apply database migrations automatically. Keep the cron route protected by CRON_SECRET and configure the Vercel Cron schedule from vercel.json.
+The Preview Vercel project is configured independently from production. Its Neon credentials and signing keys are scoped to the fix/release-hardening Preview branch. Product work is maintained on product/peshie-roadmap and fast-forwarded to the isolated Preview branch for review. SQL migrations are applied separately; deploying the Next.js application does not apply database migrations automatically. Keep the cron route protected by CRON_SECRET and configure the Vercel Cron schedule from vercel.json.
 
-The current installation experience is a Progressive Web App. A native Android/Capacitor package and physical-device acceptance test are not part of this repository checkout.
+The current installation experience is a Progressive Web App. A native Android/Capacitor package and physical-device acceptance test are not part of this repository checkout. User research, legal approval, pricing, beta participation and production deployment remain explicit release gates.
