@@ -40,7 +40,7 @@ export function ArchiveItemCard({
   };
 
   const entityTypeLabel: Record<EntityType, string> = {
-    moment: 'Moment',
+    moment: 'Memory',
     track: 'Soundtrack Track',
     photo: 'Photograph',
     video: 'Video Clip',

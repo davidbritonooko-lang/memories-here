@@ -9,7 +9,7 @@ export function getAmbientGreeting(name?: string): { title: string; subtitle: st
   if (hour >= 5 && hour < 12) {
     return {
       title: `Good morning, ${displayName}.`,
-      subtitle: 'Your saved moments and media are ready.',
+      subtitle: 'Your saved memories and media are ready.',
     };
   }
   if (hour >= 12 && hour < 18) {
@@ -21,7 +21,7 @@ export function getAmbientGreeting(name?: string): { title: string; subtitle: st
   if (hour >= 18 && hour < 22) {
     return {
       title: `Good evening, ${displayName}.`,
-      subtitle: 'Review recent moments or play a soundtrack.',
+      subtitle: 'Revisit recent memories or play a soundtrack.',
     };
   }
   return {

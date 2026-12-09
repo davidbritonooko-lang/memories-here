@@ -85,7 +85,7 @@ export function UploadPeshTokModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Publish to PeshTok"
-      description="Share a spontaneous, vertical video moment."
+      description="Capture a short vertical video for your private journal."
     >
       <form onSubmit={handlePublish} className="mt-4 flex flex-col gap-4">
         {!selectedFile ? (

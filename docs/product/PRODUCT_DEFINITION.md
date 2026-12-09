@@ -49,7 +49,7 @@ The authenticated user's private space and ownership boundary. It contains the u
 The primary first-class product object. A memory records an experience and may include:
 
 - Title (required, with a sensible quick-capture default or draft flow to be evaluated).
-- Event date/time (optional or suggested; user can correct it).
+- Event date (required in the current implementation and defaulted to today; revisit optional-date behaviour after user research).
 - Description/reflection (optional).
 - Photos and videos (zero or more).
 - Location (optional and explicitly supplied or consented).
@@ -60,7 +60,7 @@ The primary first-class product object. A memory records an experience and may i
 - Collection associations (zero or more).
 - Visibility and lifecycle state (private, draft, archived; sharing states only after sharing is designed).
 
-The existing `/moments` route and `moments` database table may remain as internal compatibility names during a staged terminology migration. New user-facing language should use **Memories** only after all affected routes, tests, help text and navigation are reviewed. Do not rename database objects merely for cosmetic consistency.
+The existing `/moments` route and `moments` database table may remain as internal compatibility names during a staged terminology migration. New user-facing language uses **Memories**; legacy `/moments` routes and database names remain for compatibility. Do not rename database objects merely for cosmetic consistency.
 
 ### 5.3 Media Asset
 

@@ -153,7 +153,7 @@ export default function ArchivePage() {
           onChange={(tab) => setFilter(tab as FilterType)}
           tabs={[
             { id: 'all', label: `All (${counts.all})` },
-            { id: 'moment', label: `Moments (${counts.moment})` },
+            { id: 'moment', label: `Memories (${counts.moment})` },
             { id: 'track', label: `Soundtrack (${counts.track})` },
             { id: 'photo', label: `Photos (${counts.photo})` },
             { id: 'video', label: `Videos (${counts.video})` },
@@ -172,7 +172,7 @@ export default function ArchivePage() {
           <EmptyState
             icon={<Sparkles className="w-6 h-6" />}
             title="The archive is quiet"
-            description="Nothing has been archived. Your moments, tracks, and media will appear here when archived."
+            description="Nothing has been archived. Your memories, tracks, and media will appear here when archived."
           />
         ) : (
           <EmptyState

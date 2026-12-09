@@ -79,7 +79,7 @@ export function PlayfulIdentityGate({ children }: PlayfulIdentityGateProps) {
         </h1>
 
         <p className="mt-3 text-xs sm:text-sm text-[#6F6A70] dark:text-[#AAA3AC] max-w-xs font-ui">
-          A private space for your moments, photos, videos, notes, and soundtracks.
+          A private space for your memories, photos, videos, reflections and soundtracks.
         </p>
 
         <form onSubmit={handleSubmit} className="w-full mt-8 flex flex-col gap-4">

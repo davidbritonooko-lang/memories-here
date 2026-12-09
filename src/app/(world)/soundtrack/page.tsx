@@ -248,7 +248,7 @@ export default function SoundtrackPage() {
           <EmptyState
             icon={<Music className="w-6 h-6" />}
             title="No soundtrack tracks yet"
-            description="Upload music to accompany your moments and memories."
+            description="Upload audio you have the right to use and associate it with your memories."
             action={
               <Button size="sm" onClick={() => { setRightsConfirmed(false); setShowUploadModal(true); }}>
                 Upload First Track

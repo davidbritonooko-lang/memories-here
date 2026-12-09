@@ -117,7 +117,7 @@ export default function PeshTokPage() {
       {isLoading ? (
         <div className="flex flex-col items-center justify-center flex-1 text-center">
           <Spinner size="lg" />
-          <p className="mt-3 text-xs text-muted-text">Loading video moments...</p>
+          <p className="mt-3 text-xs text-muted-text">Loading your private video journal...</p>
         </div>
       ) : feed.length === 0 ? (
         <div className="flex flex-col items-center justify-center flex-1">

@@ -172,7 +172,7 @@ export default function HomePage() {
         </Card>
       )}
 
-      {/* Spotlight: Latest Moment (if any) */}
+      {/* Spotlight: Latest Memory (if any) */}
       {latestMoment && (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
