@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { MediaUploadDropzone } from '@/components/media/media-upload-dropzone';
 import { uploadAndRegisterVideo } from '@/lib/media/service';
-import { peshtokRepo } from '@/lib/supabase/db';
+import { peshtokRepo } from '@/lib/neon/db';
 import type { PeshTokProfileTheme } from '@/types';
 
 export interface UploadPeshTokModalProps {

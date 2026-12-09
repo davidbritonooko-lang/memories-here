@@ -9,7 +9,7 @@ import {
   uploadAndRegisterVideo,
   uploadAndRegisterTrack,
 } from '@/lib/media/service';
-import { photosRepo, videosRepo, soundtrackRepo } from '@/lib/supabase/db';
+import { photosRepo, videosRepo, soundtrackRepo } from '@/lib/neon/db';
 
 describe('Phase 7: Media Foundation Acceptance Tests', () => {
   describe('Metadata Extraction (Spec Section 16, 17, 47)', () => {

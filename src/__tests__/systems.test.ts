@@ -8,7 +8,7 @@ import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { InstallationEngine } from '@/engines/installation/engine';
 import { OfflineEngine, buildOfflineMediaCacheUrl, isWorldScopedMediaPath } from '@/engines/offline/engine';
 import { getAmbientGreeting } from '@/features/home/greeting';
-import { worldRepo } from '@/lib/supabase/db';
+import { worldRepo } from '@/lib/neon/db';
 
 describe('Phase 17 to 21 Acceptance Tests', () => {
   // ---------------------------------------------------------------------------

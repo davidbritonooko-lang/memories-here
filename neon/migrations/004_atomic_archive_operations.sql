@@ -143,7 +143,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.restore_archived_world_entity(UUID, TEXT, UUID) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.purge_archived_world_entity(UUID, TEXT, UUID) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.restore_archived_world_entity(UUID, TEXT, UUID) FROM PUBLIC, anonymous;
+REVOKE ALL ON FUNCTION public.purge_archived_world_entity(UUID, TEXT, UUID) FROM PUBLIC, anonymous;
 GRANT EXECUTE ON FUNCTION public.restore_archived_world_entity(UUID, TEXT, UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.purge_archived_world_entity(UUID, TEXT, UUID) TO authenticated;

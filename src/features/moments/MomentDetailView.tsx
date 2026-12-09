@@ -16,7 +16,7 @@ import {
   Maximize2,
   Sparkles,
 } from 'lucide-react';
-import { momentsRepo } from '@/lib/supabase/db';
+import { momentsRepo } from '@/lib/neon/db';
 import { getSignedUrl } from '@/lib/storage/client';
 import { useToast } from '@/components/ui/toast';
 import { useMusic } from '@/engines/music';

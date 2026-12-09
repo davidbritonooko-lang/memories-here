@@ -1,19 +1,26 @@
-import { cookies } from 'next/headers';
 import {
-  getSupabaseAdminClient,
+  deleteStorageObject,
+  isStorageBucket,
+  isWorldScopedStoragePath,
+} from '@/lib/neon/storage';
+import {
+  clearWorldAccessCookie,
+  getAccessIdentityFromRequest,
+  getNeonSql,
   getWorldForAccessIdentity,
   isValidAccessIdentity,
-  WORLD_ACCESS_COOKIE,
-} from '@/lib/supabase/server';
+} from '@/lib/neon/server';
 
 const noStore = { 'Cache-Control': 'no-store' };
 
-function isSameOrigin(request: Request): boolean {
-  return request.headers.get('origin') === new URL(request.url).origin;
+function errorResponse(message: string, status: number, clearCookie = false) {
+  const headers = new Headers(noStore);
+  if (clearCookie) headers.set('Set-Cookie', clearWorldAccessCookie());
+  return Response.json({ error: message }, { status, headers });
 }
 
-function errorResponse(message: string, status: number) {
-  return Response.json({ error: message }, { status, headers: noStore });
+function isSameOrigin(request: Request): boolean {
+  return request.headers.get('origin') === new URL(request.url).origin;
 }
 
 export async function POST(request: Request) {
@@ -22,53 +29,57 @@ export async function POST(request: Request) {
   }
 
   try {
-    const cookieStore = await cookies();
-    const accessIdentity = cookieStore.get(WORLD_ACCESS_COOKIE)?.value;
+    const accessIdentity = getAccessIdentityFromRequest(request);
     if (!isValidAccessIdentity(accessIdentity)) {
       return errorResponse('An active private-space session is required.', 401);
     }
 
     const world = await getWorldForAccessIdentity(accessIdentity);
     if (!world) {
-      cookieStore.delete(WORLD_ACCESS_COOKIE);
-      return errorResponse('The private-space session is no longer valid.', 401);
+      return errorResponse('The private-space session is no longer valid.', 401, true);
     }
 
-    const admin = getSupabaseAdminClient();
-    const { data, error, count } = await admin
-      .from('storage_cleanup_jobs')
-      .select('id, bucket_id, object_path', { count: 'exact' })
-      .eq('world_id', world.id)
-      .order('created_at', { ascending: true })
-      .limit(50);
-
-    if (error) throw error;
+    const sql = getNeonSql();
+    const jobs = await sql`
+      SELECT id::text AS id, world_id::text AS world_id, bucket_id, object_path
+      FROM public.storage_cleanup_jobs
+      WHERE world_id = ${world.id}::uuid
+      ORDER BY created_at ASC
+      LIMIT 50
+    `;
 
     let removed = 0;
-    for (const job of data ?? []) {
-      const expectedPrefix = `${world.id}/${job.bucket_id}/`;
-      if (!job.object_path.startsWith(expectedPrefix)) continue;
+    for (const rawJob of jobs) {
+      const job = rawJob as {
+        id: string;
+        world_id: string;
+        bucket_id: string;
+        object_path: string;
+      };
 
-      const { error: storageError } = await admin.storage
-        .from(job.bucket_id)
-        .remove([job.object_path]);
+      if (
+        !isStorageBucket(job.bucket_id) ||
+        !isWorldScopedStoragePath(world.id, job.bucket_id, job.object_path)
+      ) {
+        continue;
+      }
 
-      if (storageError) continue;
-
-      const { error: jobError } = await admin
-        .from('storage_cleanup_jobs')
-        .delete()
-        .eq('id', job.id)
-        .eq('world_id', world.id);
-
-      if (!jobError) removed += 1;
+      await deleteStorageObject(job.object_path);
+      await sql`
+        DELETE FROM public.storage_cleanup_jobs
+        WHERE id = ${job.id}::uuid AND world_id = ${world.id}::uuid
+      `;
+      removed += 1;
     }
 
-    const pending = Math.max((count ?? data?.length ?? 0) - removed, 0);
-    return Response.json(
-      { processed: data?.length ?? 0, removed, pending },
-      { headers: noStore }
-    );
+    const pendingRows = await sql`
+      SELECT count(*)::int AS count
+      FROM public.storage_cleanup_jobs
+      WHERE world_id = ${world.id}::uuid
+    `;
+    const pending = Number((pendingRows[0] as { count?: number } | undefined)?.count ?? 0);
+
+    return Response.json({ processed: jobs.length, removed, pending }, { headers: noStore });
   } catch (error) {
     console.error('Private media cleanup failed.', error);
     return errorResponse('Private media cleanup is temporarily unavailable.', 503);

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Plus, Sparkles } from 'lucide-react';
 import { useWorldIdentity } from '@/features/identity';
-import { peshtokRepo } from '@/lib/supabase/db';
+import { peshtokRepo } from '@/lib/neon/db';
 import { getSignedUrl } from '@/lib/storage/client';
 import { useToast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';

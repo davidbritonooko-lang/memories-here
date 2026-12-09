@@ -1,4 +1,9 @@
-import { getSupabaseAdminClient } from '@/lib/supabase/server';
+import {
+  deleteStorageObject,
+  isStorageBucket,
+  isWorldScopedStoragePath,
+} from '@/lib/neon/storage';
+import { getNeonSql } from '@/lib/neon/server';
 
 const noStore = { 'Cache-Control': 'no-store' };
 
@@ -9,45 +14,45 @@ export async function GET(request: Request) {
   }
 
   try {
-    const admin = getSupabaseAdminClient();
-    const { data, error, count } = await admin
-      .from('storage_cleanup_jobs')
-      .select('id, world_id, bucket_id, object_path', { count: 'exact' })
-      .order('created_at', { ascending: true })
-      .limit(25);
-
-    if (error) throw error;
-
-    const validJobs = (data ?? []).filter((job) =>
-      job.object_path.startsWith(`${job.world_id}/${job.bucket_id}/`)
-    );
-    const byBucket = new Map<string, typeof validJobs>();
-
-    for (const job of validJobs) {
-      const bucketJobs = byBucket.get(job.bucket_id) ?? [];
-      bucketJobs.push(job);
-      byBucket.set(job.bucket_id, bucketJobs);
-    }
+    const sql = getNeonSql();
+    const jobs = await sql`
+      SELECT id::text AS id, world_id::text AS world_id, bucket_id, object_path
+      FROM public.storage_cleanup_jobs
+      ORDER BY created_at ASC
+      LIMIT 25
+    `;
 
     let removed = 0;
-    for (const [bucket, jobs] of byBucket) {
-      const { error: storageError } = await admin.storage
-        .from(bucket)
-        .remove(jobs.map((job) => job.object_path));
+    for (const rawJob of jobs) {
+      const job = rawJob as {
+        id: string;
+        world_id: string;
+        bucket_id: string;
+        object_path: string;
+      };
 
-      if (storageError) continue;
+      if (
+        !isStorageBucket(job.bucket_id) ||
+        !isWorldScopedStoragePath(job.world_id, job.bucket_id, job.object_path)
+      ) {
+        continue;
+      }
 
-      const { error: deleteError } = await admin
-        .from('storage_cleanup_jobs')
-        .delete()
-        .in('id', jobs.map((job) => job.id));
-
-      if (!deleteError) removed += jobs.length;
+      await deleteStorageObject(job.object_path);
+      await sql`
+        DELETE FROM public.storage_cleanup_jobs
+        WHERE id = ${job.id}::uuid AND world_id = ${job.world_id}::uuid
+      `;
+      removed += 1;
     }
 
-    const pending = Math.max((count ?? data?.length ?? 0) - removed, 0);
+    const pendingRows = await sql`
+      SELECT count(*)::int AS count FROM public.storage_cleanup_jobs
+    `;
+    const pending = Number((pendingRows[0] as { count?: number } | undefined)?.count ?? 0);
+
     return Response.json(
-      { processed: data?.length ?? 0, removed, pending },
+      { processed: jobs.length, removed, pending },
       { headers: noStore }
     );
   } catch (error) {

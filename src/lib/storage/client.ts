@@ -1,53 +1,64 @@
 /**
- * Supabase Storage Client Utilities
- * Upload, download, delete, and URL generation for private storage buckets.
- * Specification Sections: 4, 16, 17, 20, 35, 48
- *
- * All operations use the anon-key client — NEVER the service-role key.
+ * Private media storage utilities backed by Neon Object Storage.
+ * Upload authorization and signed URL issuance are handled by same-origin
+ * server routes that validate the active world cookie and object-path scope.
  */
 
-import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { type StorageBucket, buildStoragePath } from './constants';
 import { validateFile, type ValidationResult } from './validation';
 import { getCachedMediaUrl, type OfflineMediaBucket } from '@/engines/offline/engine';
 
-// ---------------------------------------------------------------------------
-// Result types
-// ---------------------------------------------------------------------------
-
 export interface UploadResult {
-  /** Storage path of the uploaded file (use for DB storage_path columns) */
   path: string;
-  /** Full public/signed URL to access the file */
   url: string;
 }
 
 export interface StorageError {
   message: string;
-  /** User-facing message safe to display (Spec Section 46) */
   userMessage: string;
 }
 
-// ---------------------------------------------------------------------------
-// Upload
-// ---------------------------------------------------------------------------
+type ApiError = { error?: string };
 
-/**
- * Uploads a file to a Supabase Storage bucket.
- *
- * 1. Validates MIME type and file size client-side.
- * 2. Builds a world-scoped path: `{worldId}/{bucket}/{timestamp}_{filename}`.
- * 3. Uploads via the anon-key client.
- * 4. Returns the storage path and a signed URL.
- *
- * @throws Never — returns error object instead (Spec Section 46).
- */
+async function readApiError(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as ApiError;
+    return typeof body.error === 'string' ? body.error : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function requestSignedUrl(
+  bucket: StorageBucket,
+  storagePath: string,
+  expiresInSeconds = 3600
+): Promise<string> {
+  const response = await fetch('/api/storage/signed-url', {
+    method: 'POST',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ bucket, path: storagePath, expiresInSeconds }),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, 'The private media URL could not be created.'));
+  }
+
+  const result = (await response.json()) as { url?: unknown };
+  if (typeof result.url !== 'string') {
+    throw new Error('The private media URL response was invalid.');
+  }
+
+  return result.url;
+}
+
 export async function uploadFile(
   bucket: StorageBucket,
-  worldId: string,
+  _worldId: string,
   file: File,
 ): Promise<{ data: UploadResult | null; error: StorageError | null }> {
-  // Client-side validation
   const validation: ValidationResult = validateFile(bucket, file);
   if (!validation.valid) {
     return {
@@ -59,84 +70,88 @@ export async function uploadFile(
     };
   }
 
-  const storagePath = buildStoragePath(worldId, bucket, file.name);
-  const supabase = getSupabaseBrowserClient();
-
-  const { error: uploadError } = await supabase.storage
-    .from(bucket)
-    .upload(storagePath, file, {
-      cacheControl: '3600',
-      upsert: false,
+  try {
+    const response = await fetch('/api/storage/upload-url', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        bucket,
+        filename: file.name,
+        mimeType: file.type,
+        size: file.size,
+      }),
     });
 
-  if (uploadError) {
+    if (!response.ok) {
+      const message = await readApiError(response, 'The private upload could not be prepared.');
+      return {
+        data: null,
+        error: { message, userMessage: "That upload couldn't be prepared. Try again." },
+      };
+    }
+
+    const result = (await response.json()) as {
+      path?: unknown;
+      uploadUrl?: unknown;
+    };
+    if (typeof result.path !== 'string' || typeof result.uploadUrl !== 'string') {
+      throw new Error('The private upload response was invalid.');
+    }
+
+    const uploadResponse = await fetch(result.uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    });
+
+    if (!uploadResponse.ok) {
+      return {
+        data: null,
+        error: {
+          message: `Object storage upload failed with status ${uploadResponse.status}.`,
+          userMessage: "That upload didn't finish. Try again.",
+        },
+      };
+    }
+
+    try {
+      const url = await requestSignedUrl(bucket, result.path);
+      return { data: { path: result.path, url }, error: null };
+    } catch (cause) {
+      const cleanup = await deleteFile(bucket, result.path);
+      const cleanupError = cleanup.error
+        ? ` The uploaded file could not be removed: ${cleanup.error.message}`
+        : '';
+      return {
+        data: null,
+        error: {
+          message: cause instanceof Error ? cause.message : 'The private URL could not be created.',
+          userMessage: `The upload completed, but its private link could not be created.${cleanupError}`,
+        },
+      };
+    }
+  } catch (cause) {
     return {
       data: null,
       error: {
-        message: uploadError.message,
+        message: cause instanceof Error ? cause.message : 'Storage request failed.',
         userMessage: "That upload didn't finish. Try again.",
       },
     };
   }
-
-  // Generate a signed URL (1 hour)
-  const { data: urlData, error: signedUrlError } = await supabase.storage
-    .from(bucket)
-    .createSignedUrl(storagePath, 3600);
-
-  if (signedUrlError || !urlData?.signedUrl) {
-    let cleanupError = '';
-    try {
-      const cleanupResult = await supabase.storage.from(bucket).remove([storagePath]);
-      if (cleanupResult.error) {
-        cleanupError = ` The uploaded file could not be removed: ${cleanupResult.error.message}`;
-      }
-    } catch (error) {
-      cleanupError = ` The uploaded file could not be removed: ${
-        error instanceof Error ? error.message : 'unknown cleanup error'
-      }`;
-    }
-    return {
-      data: null,
-      error: {
-        message: signedUrlError?.message || 'No signed URL was returned.',
-        userMessage: `The upload completed, but its private link could not be created.${cleanupError}`,
-      },
-    };
-  }
-
-  return {
-    data: {
-      path: storagePath,
-      url: urlData.signedUrl,
-    },
-    error: null,
-  };
 }
 
-/**
- * Uploads multiple files to the same bucket.
- * Returns results in the same order as the input files.
- */
 export async function uploadFiles(
   bucket: StorageBucket,
   worldId: string,
   files: File[],
 ): Promise<{ results: { data: UploadResult | null; error: StorageError | null }[] }> {
-  const results = await Promise.all(
-    files.map((file) => uploadFile(bucket, worldId, file)),
-  );
+  const results = await Promise.all(files.map((file) => uploadFile(bucket, worldId, file)));
   return { results };
 }
 
-// ---------------------------------------------------------------------------
-// Download / URL
-// ---------------------------------------------------------------------------
-
-/**
- * Creates a signed download URL for a stored file.
- * Default expiry: 1 hour (3600 seconds).
- */
 export async function getSignedUrl(
   bucket: StorageBucket,
   storagePath: string,
@@ -145,29 +160,7 @@ export async function getSignedUrl(
   const worldId = storagePath.split('/')[0];
 
   try {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase.storage
-      .from(bucket)
-      .createSignedUrl(storagePath, expiresInSeconds);
-
-    if (!error && data?.signedUrl) {
-      return { url: data.signedUrl, error: null };
-    }
-
-    const cachedUrl = await getCachedMediaUrl(
-      worldId,
-      bucket as OfflineMediaBucket,
-      storagePath
-    );
-    if (cachedUrl) return { url: cachedUrl, error: null };
-
-    return {
-      url: null,
-      error: {
-        message: error?.message || 'No signed URL was returned.',
-        userMessage: "Couldn't load this file right now. Try again.",
-      },
-    };
+    return { url: await requestSignedUrl(bucket, storagePath, expiresInSeconds), error: null };
   } catch (cause) {
     const cachedUrl = await getCachedMediaUrl(
       worldId,
@@ -185,145 +178,96 @@ export async function getSignedUrl(
     };
   }
 }
-/**
- * Creates signed URLs for multiple storage paths in a single request.
- */
+
 export async function getSignedUrls(
   bucket: StorageBucket,
   storagePaths: string[],
   expiresInSeconds = 3600,
 ): Promise<{ urls: (string | null)[]; error: StorageError | null }> {
-  const resolveCachedUrls = async (): Promise<(string | null)[]> =>
-    Promise.all(
-      storagePaths.map((storagePath) =>
-        getCachedMediaUrl(
-          storagePath.split('/')[0],
-          bucket as OfflineMediaBucket,
-          storagePath
-        )
-      )
-    );
+  const results = await Promise.all(
+    storagePaths.map((storagePath) => getSignedUrl(bucket, storagePath, expiresInSeconds))
+  );
+  const urls = results.map((result) => result.url);
+  const failed = results.find((result) => result.error);
 
-  try {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase.storage
-      .from(bucket)
-      .createSignedUrls(storagePaths, expiresInSeconds);
-
-    const urls = await Promise.all(
-      storagePaths.map(async (storagePath, index) => {
-        const signedUrl = data?.[index]?.signedUrl;
-        if (signedUrl) return signedUrl;
-        return getCachedMediaUrl(
-          storagePath.split('/')[0],
-          bucket as OfflineMediaBucket,
-          storagePath
-        );
-      })
-    );
-
-    const missingUrl = urls.some((url) => !url);
-    return {
-      urls,
-      error: missingUrl
-        ? {
-            message: error?.message || 'One or more media URLs are unavailable.',
-            userMessage: "Couldn't load some files. Try again.",
-          }
-        : null,
-    };
-  } catch (cause) {
-    const urls = await resolveCachedUrls();
-    const missingUrl = urls.some((url) => !url);
-    return {
-      urls,
-      error: missingUrl
-        ? {
-            message: cause instanceof Error ? cause.message : 'Storage request failed.',
-            userMessage: "Couldn't load some files. Try again.",
-          }
-        : null,
-    };
-  }
+  return {
+    urls,
+    error: failed?.error ?? null,
+  };
 }
-/**
- * Downloads a file from storage as a Blob.
- */
+
 export async function downloadFile(
   bucket: StorageBucket,
   storagePath: string,
 ): Promise<{ data: Blob | null; error: StorageError | null }> {
-  const supabase = getSupabaseBrowserClient();
+  const signed = await getSignedUrl(bucket, storagePath);
+  if (!signed.url) return { data: null, error: signed.error };
 
-  const { data, error } = await supabase.storage
-    .from(bucket)
-    .download(storagePath);
-
-  if (error) {
+  try {
+    const response = await fetch(signed.url, { cache: 'no-store' });
+    if (!response.ok) {
+      return {
+        data: null,
+        error: {
+          message: `Object storage download failed with status ${response.status}.`,
+          userMessage: "This file couldn't be downloaded. Try again.",
+        },
+      };
+    }
+    return { data: await response.blob(), error: null };
+  } catch (cause) {
     return {
       data: null,
       error: {
-        message: error.message,
+        message: cause instanceof Error ? cause.message : 'Storage download failed.',
         userMessage: "This file couldn't be downloaded. Try again.",
       },
     };
   }
-
-  return { data, error: null };
 }
 
-// ---------------------------------------------------------------------------
-// Delete
-// ---------------------------------------------------------------------------
-
-/**
- * Deletes a single file from storage.
- */
 export async function deleteFile(
   bucket: StorageBucket,
   storagePath: string,
 ): Promise<{ error: StorageError | null }> {
-  const supabase = getSupabaseBrowserClient();
+  try {
+    const response = await fetch('/api/storage/delete', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ bucket, path: storagePath }),
+    });
 
-  const { error } = await supabase.storage
-    .from(bucket)
-    .remove([storagePath]);
+    if (!response.ok) {
+      return {
+        error: {
+          message: await readApiError(response, 'Private media deletion failed.'),
+          userMessage: "Couldn't remove this file. Try again.",
+        },
+      };
+    }
 
-  if (error) {
+    return { error: null };
+  } catch (cause) {
     return {
       error: {
-        message: error.message,
+        message: cause instanceof Error ? cause.message : 'Storage deletion failed.',
         userMessage: "Couldn't remove this file. Try again.",
       },
     };
   }
-
-  return { error: null };
 }
 
-/**
- * Deletes multiple files from storage in a single request.
- */
 export async function deleteFiles(
   bucket: StorageBucket,
   storagePaths: string[],
 ): Promise<{ error: StorageError | null }> {
   if (storagePaths.length === 0) return { error: null };
 
-  const supabase = getSupabaseBrowserClient();
-
-  const { error } = await supabase.storage
-    .from(bucket)
-    .remove(storagePaths);
-
-  if (error) {
-    return {
-      error: {
-        message: error.message,
-        userMessage: "Some files couldn't be removed. Try again.",
-      },
-    };
-  }
-
-  return { error: null };
+  const results = await Promise.all(storagePaths.map((path) => deleteFile(bucket, path)));
+  const failed = results.find((result) => result.error);
+  return { error: failed?.error ?? null };
 }
+
+export { buildStoragePath };

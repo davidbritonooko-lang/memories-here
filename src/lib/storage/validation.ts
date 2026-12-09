@@ -1,6 +1,6 @@
 /**
  * File Validation Utilities
- * Client-side validation before attempting Supabase Storage uploads.
+ * Client-side validation before attempting Neon Object Storage uploads.
  * Specification Sections: 16, 17, 20, 48 (MIME validation, file-size validation)
  */
 

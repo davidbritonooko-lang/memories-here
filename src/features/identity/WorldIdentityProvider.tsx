@@ -9,6 +9,7 @@ import React, {
   useMemo,
 } from 'react';
 import { getOfflineEngine } from '@/engines/offline/engine';
+import { clearWorldAccessToken } from '@/lib/neon/client';
 import {
   WorldIdentity,
   setStoredWorldIdentity,
@@ -67,6 +68,7 @@ export function WorldIdentityProvider({
   const restoreWorldWithToken = useCallback(
     async (token: string): Promise<boolean> => {
       const cleanToken = token.trim();
+      clearWorldAccessToken();
       if (!/^[a-f\d]{64}$/i.test(cleanToken)) return false;
 
       const response = await fetch('/api/identity', {
@@ -152,6 +154,7 @@ export function WorldIdentityProvider({
         throw new Error('Choose a name between 1 and 80 characters.');
       }
       const accessIdentity = generateAccessIdentity();
+      clearWorldAccessToken();
       const response = await fetch('/api/identity', {
         method: 'POST',
         credentials: 'same-origin',

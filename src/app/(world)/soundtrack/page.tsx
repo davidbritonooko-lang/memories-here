@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Music, Upload, Plus, ListMusic, Sparkles } from 'lucide-react';
 import { useMusic } from '@/engines/music';
 import { useWorldIdentity } from '@/features/identity';
-import { soundtrackRepo, playlistsRepo } from '@/lib/supabase/db';
+import { soundtrackRepo, playlistsRepo } from '@/lib/neon/db';
 import { uploadAndRegisterTrack } from '@/lib/media/service';
 import { getSignedUrl } from '@/lib/storage/client';
 import type { Track, Playlist } from '@/types';

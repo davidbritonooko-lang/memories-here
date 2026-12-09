@@ -1,6 +1,6 @@
 -- Durable outbox for deleting private Storage objects after an archived media
 -- record is purged. The database transaction records cleanup work before it
--- deletes metadata; a server-side worker performs the Storage API operation.
+-- deletes metadata; a server-side worker performs the Neon Object Storage operation.
 
 CREATE TABLE IF NOT EXISTS public.storage_cleanup_jobs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -12,9 +12,8 @@ CREATE TABLE IF NOT EXISTS public.storage_cleanup_jobs (
 );
 
 ALTER TABLE public.storage_cleanup_jobs ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.storage_cleanup_jobs FROM anon, authenticated;
+REVOKE ALL ON TABLE public.storage_cleanup_jobs FROM anonymous, authenticated;
 GRANT INSERT ON TABLE public.storage_cleanup_jobs TO authenticated;
-GRANT ALL ON TABLE public.storage_cleanup_jobs TO service_role;
 
 CREATE POLICY "Authenticated worlds can enqueue their own media cleanup"
 ON public.storage_cleanup_jobs
@@ -162,5 +161,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.purge_archived_world_entity(UUID, TEXT, UUID) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.purge_archived_world_entity(UUID, TEXT, UUID) FROM PUBLIC, anonymous;
 GRANT EXECUTE ON FUNCTION public.purge_archived_world_entity(UUID, TEXT, UUID) TO authenticated;

@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Camera, Plus, Filter, Sparkles } from 'lucide-react';
 import { useWorldIdentity } from '@/features/identity';
-import { momentsRepo } from '@/lib/supabase/db';
+import { momentsRepo } from '@/lib/neon/db';
 import { getSignedUrl } from '@/lib/storage/client';
 import { MomentCard } from '@/features/moments/MomentCard';
 import { CreateMomentModal } from '@/features/moments/CreateMomentModal';

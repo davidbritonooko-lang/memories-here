@@ -4,7 +4,7 @@ import {
   formatDuration,
   sortTracksByNumber,
 } from '@/features/soundtrack/utils';
-import { soundtrackRepo, playlistsRepo } from '@/lib/supabase/db';
+import { soundtrackRepo, playlistsRepo } from '@/lib/neon/db';
 import type { Track } from '@/types';
 
 describe('Phase 9: Music Library Acceptance Tests', () => {

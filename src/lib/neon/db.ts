@@ -1,4 +1,4 @@
-import { getSupabaseBrowserClient } from './client';
+import { getNeonBrowserClient } from './client';
 import type { Database } from './types';
 import type { WorldPreferences } from '@/types';
 
@@ -15,7 +15,7 @@ async function setArchivedState(
   entityId: string,
   restore = false
 ) {
-  const { data, error } = await getSupabaseBrowserClient().rpc('archive_world_entity', {
+  const { data, error } = await getNeonBrowserClient().rpc('archive_world_entity', {
     p_entity_id: entityId,
     p_entity_type: entityType,
     p_restore: restore,
@@ -25,41 +25,9 @@ async function setArchivedState(
 }
 
 export const worldRepo = {
-  async getByAccessIdentity(accessIdentityHash: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
-      .from('worlds')
-      .select('*')
-      .eq('access_identity_hash', accessIdentityHash)
-      .maybeSingle();
-
-    if (error) throw error;
-    return data;
-  },
-
-  async upsertWorld(displayName: string, accessIdentityHash: string, preferences?: WorldPreferences) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
-      .from('worlds')
-      .upsert(
-        {
-          display_name: displayName,
-          access_identity_hash: accessIdentityHash,
-          preferences: (preferences as unknown as Tables['worlds']['Insert']['preferences']) || undefined,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'access_identity_hash' }
-      )
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data;
-  },
-
   async updatePreferences(worldId: string, preferences: WorldPreferences) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('worlds')
       .update({
         preferences: preferences as unknown as Tables['worlds']['Update']['preferences'],
@@ -76,8 +44,8 @@ export const worldRepo = {
 
 export const momentsRepo = {
   async listByWorld(worldId: string, includeArchived = false) {
-    const supabase = getSupabaseBrowserClient();
-    let query = supabase
+    const db = getNeonBrowserClient();
+    let query = db
       .from('moments')
       .select(`
         *,
@@ -108,8 +76,8 @@ export const momentsRepo = {
   },
 
   async getById(momentId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('moments')
       .select(`
         *,
@@ -137,8 +105,8 @@ export const momentsRepo = {
   },
 
   async create(payload: Tables['moments']['Insert']) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('moments')
       .insert(payload)
       .select()
@@ -158,8 +126,8 @@ export const momentsRepo = {
   },
 
   async update(momentId: string, updates: Tables['moments']['Update']) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('moments')
       .update({ ...updates, updated_at: new Date().toISOString() })
       .eq('id', momentId)
@@ -171,8 +139,8 @@ export const momentsRepo = {
   },
 
   async addPhoto(momentId: string, photoId: string, sortOrder: number) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('moment_photos')
       .insert({ moment_id: momentId, photo_id: photoId, sort_order: sortOrder })
       .select()
@@ -183,8 +151,8 @@ export const momentsRepo = {
   },
 
   async removePhoto(momentPhotoId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { error } = await supabase
+    const db = getNeonBrowserClient();
+    const { error } = await db
       .from('moment_photos')
       .delete()
       .eq('id', momentPhotoId);
@@ -193,8 +161,8 @@ export const momentsRepo = {
   },
 
   async addVideo(momentId: string, videoId: string, sortOrder: number) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('moment_videos')
       .insert({ moment_id: momentId, video_id: videoId, sort_order: sortOrder })
       .select()
@@ -205,8 +173,8 @@ export const momentsRepo = {
   },
 
   async removeVideo(momentVideoId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { error } = await supabase
+    const db = getNeonBrowserClient();
+    const { error } = await db
       .from('moment_videos')
       .delete()
       .eq('id', momentVideoId);
@@ -215,8 +183,8 @@ export const momentsRepo = {
   },
 
   async addTrack(momentId: string, trackId: string, sortOrder: number) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('moment_tracks')
       .insert({ moment_id: momentId, track_id: trackId, sort_order: sortOrder })
       .select()
@@ -227,8 +195,8 @@ export const momentsRepo = {
   },
 
   async removeTrack(momentTrackId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { error } = await supabase
+    const db = getNeonBrowserClient();
+    const { error } = await db
       .from('moment_tracks')
       .delete()
       .eq('id', momentTrackId);
@@ -239,8 +207,8 @@ export const momentsRepo = {
 
 export const soundtrackRepo = {
   async listTracks(worldId: string, includeArchived = false) {
-    const supabase = getSupabaseBrowserClient();
-    let query = supabase
+    const db = getNeonBrowserClient();
+    let query = db
       .from('tracks')
       .select('*')
       .eq('world_id', worldId)
@@ -261,8 +229,8 @@ export const soundtrackRepo = {
     mime_type: string;
     file_size: number;
   }) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .rpc('create_next_track', {
         p_title: payload.title,
         p_storage_path: payload.storage_path,
@@ -276,8 +244,8 @@ export const soundtrackRepo = {
   },
 
   async updateTrack(trackId: string, updates: Tables['tracks']['Update']) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('tracks')
       .update(updates)
       .eq('id', trackId)
@@ -299,8 +267,8 @@ export const soundtrackRepo = {
 
 export const playlistsRepo = {
   async listByWorld(worldId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('playlists')
       .select(`
         *,
@@ -317,8 +285,8 @@ export const playlistsRepo = {
   },
 
   async getById(playlistId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('playlists')
       .select(`
         *,
@@ -335,8 +303,8 @@ export const playlistsRepo = {
   },
 
   async create(payload: Tables['playlists']['Insert']) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('playlists')
       .insert(payload)
       .select()
@@ -347,8 +315,8 @@ export const playlistsRepo = {
   },
 
   async addTrackToPlaylist(playlistId: string, trackId: string, sortOrder: number) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('playlist_tracks')
       .insert({
         playlist_id: playlistId,
@@ -363,8 +331,8 @@ export const playlistsRepo = {
   },
 
   async removeTrackFromPlaylist(playlistId: string, trackId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { error } = await supabase
+    const db = getNeonBrowserClient();
+    const { error } = await db
       .from('playlist_tracks')
       .delete()
       .eq('playlist_id', playlistId)
@@ -374,8 +342,8 @@ export const playlistsRepo = {
   },
 
   async delete(playlistId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { error } = await supabase
+    const db = getNeonBrowserClient();
+    const { error } = await db
       .from('playlists')
       .delete()
       .eq('id', playlistId);
@@ -386,8 +354,8 @@ export const playlistsRepo = {
 
 export const peshtokRepo = {
   async listFeed(worldId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('peshtok_videos')
       .select(`
         *,
@@ -401,8 +369,8 @@ export const peshtokRepo = {
   },
 
   async listComments(videoId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('comments')
       .select('*')
       .eq('video_id', videoId)
@@ -413,8 +381,8 @@ export const peshtokRepo = {
   },
 
   async addComment(payload: Tables['comments']['Insert']) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('comments')
       .insert(payload)
       .select()
@@ -425,8 +393,8 @@ export const peshtokRepo = {
   },
 
   async createPeshTokVideo(payload: Tables['peshtok_videos']['Insert']) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('peshtok_videos')
       .insert(payload)
       .select()
@@ -437,8 +405,8 @@ export const peshtokRepo = {
   },
 
   async toggleLike(worldId: string, videoId: string): Promise<{ liked: boolean; count: number }> {
-    const supabase = getSupabaseBrowserClient();
-    const { data: existingLike } = await supabase
+    const db = getNeonBrowserClient();
+    const { data: existingLike } = await db
       .from('likes')
       .select('*')
       .eq('world_id', worldId)
@@ -446,17 +414,17 @@ export const peshtokRepo = {
       .maybeSingle();
 
     if (existingLike) {
-      await supabase.from('likes').delete().eq('id', existingLike.id);
+      await db.from('likes').delete().eq('id', existingLike.id);
       return { liked: false, count: -1 };
     } else {
-      await supabase.from('likes').insert({ world_id: worldId, video_id: videoId });
+      await db.from('likes').insert({ world_id: worldId, video_id: videoId });
       return { liked: true, count: 1 };
     }
   },
 
   async deletePeshTokVideo(id: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { error } = await supabase
+    const db = getNeonBrowserClient();
+    const { error } = await db
       .from('peshtok_videos')
       .delete()
       .eq('id', id);
@@ -467,8 +435,8 @@ export const peshtokRepo = {
 
 export const archiveRepo = {
   async listArchive(worldId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('archive_items')
       .select('*')
       .eq('world_id', worldId)
@@ -484,7 +452,7 @@ export const archiveRepo = {
       throw new Error('Unsupported archive entity type.');
     }
 
-    const { data, error } = await getSupabaseBrowserClient().rpc(
+    const { data, error } = await getNeonBrowserClient().rpc(
       'restore_archived_world_entity',
       {
         p_archive_item_id: archiveItemId,
@@ -502,7 +470,7 @@ export const archiveRepo = {
       throw new Error('Unsupported archive entity type.');
     }
 
-    const { data, error } = await getSupabaseBrowserClient().rpc(
+    const { data, error } = await getNeonBrowserClient().rpc(
       'purge_archived_world_entity',
       {
         p_archive_item_id: archiveItemId,
@@ -518,8 +486,8 @@ export const archiveRepo = {
 
 export const photosRepo = {
   async listByWorld(worldId: string, includeArchived = false) {
-    const supabase = getSupabaseBrowserClient();
-    let query = supabase
+    const db = getNeonBrowserClient();
+    let query = db
       .from('photos')
       .select('*')
       .eq('world_id', worldId)
@@ -535,8 +503,8 @@ export const photosRepo = {
   },
 
   async getById(photoId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('photos')
       .select('*')
       .eq('id', photoId)
@@ -547,8 +515,8 @@ export const photosRepo = {
   },
 
   async create(payload: Tables['photos']['Insert']) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('photos')
       .insert(payload)
       .select()
@@ -569,8 +537,8 @@ export const photosRepo = {
 
 export const videosRepo = {
   async listByWorld(worldId: string, includeArchived = false) {
-    const supabase = getSupabaseBrowserClient();
-    let query = supabase
+    const db = getNeonBrowserClient();
+    let query = db
       .from('videos')
       .select('*')
       .eq('world_id', worldId)
@@ -586,8 +554,8 @@ export const videosRepo = {
   },
 
   async getById(videoId: string) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('videos')
       .select('*')
       .eq('id', videoId)
@@ -598,8 +566,8 @@ export const videosRepo = {
   },
 
   async create(payload: Tables['videos']['Insert']) {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
+    const db = getNeonBrowserClient();
+    const { data, error } = await db
       .from('videos')
       .insert(payload)
       .select()

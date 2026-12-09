@@ -6,7 +6,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { peshtokRepo } from '@/lib/supabase/db';
+import { peshtokRepo } from '@/lib/neon/db';
 import type { Comment } from '@/types';
 import { generateRandomSimulatedComment } from './simulated-comments';
 import { formatMomentDate } from '@/features/moments/utils';

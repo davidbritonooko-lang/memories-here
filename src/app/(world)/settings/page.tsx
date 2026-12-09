@@ -19,7 +19,7 @@ import { useTheme } from '@/features/settings';
 import { useMusic } from '@/engines/music';
 import { useOffline } from '@/engines/offline';
 import { useInstallation } from '@/engines/installation';
-import { worldRepo, photosRepo, videosRepo, soundtrackRepo } from '@/lib/supabase/db';
+import { worldRepo, photosRepo, videosRepo, soundtrackRepo } from '@/lib/neon/db';
 import { getSignedUrl } from '@/lib/storage/client';
 import type { OfflineMediaBucket } from '@/engines/offline/engine';
 import { Card } from '@/components/ui/card';

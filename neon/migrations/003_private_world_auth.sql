@@ -49,7 +49,7 @@ REVOKE ALL ON TABLE
   public.playlist_tracks, public.moments, public.moment_photos, public.moment_videos,
   public.moment_tracks, public.peshtok_videos, public.comments, public.likes,
   public.archive_items, public.offline_assets
-FROM anon, authenticated;
+FROM anonymous, authenticated;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
   public.user_profiles, public.locations, public.captions, public.caption_groups,
@@ -59,7 +59,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
   public.archive_items, public.offline_assets
 TO authenticated;
 
-REVOKE ALL ON TABLE public.worlds FROM anon, authenticated;
+REVOKE ALL ON TABLE public.worlds FROM anonymous, authenticated;
 GRANT SELECT (id, display_name, preferences, created_at, updated_at)
   ON TABLE public.worlds TO authenticated;
 
@@ -412,55 +412,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.archive_world_entity(TEXT, UUID, BOOLEAN) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.create_next_track(TEXT, TEXT, TEXT, BIGINT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.archive_world_entity(TEXT, UUID, BOOLEAN) FROM PUBLIC, anonymous;
+REVOKE ALL ON FUNCTION public.create_next_track(TEXT, TEXT, TEXT, BIGINT) FROM PUBLIC, anonymous;
 GRANT EXECUTE ON FUNCTION public.archive_world_entity(TEXT, UUID, BOOLEAN) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_next_track(TEXT, TEXT, TEXT, BIGINT) TO authenticated;
-
-DO $$
-DECLARE
-  existing_policy RECORD;
-BEGIN
-  FOR existing_policy IN
-    SELECT policyname
-    FROM pg_policies
-    WHERE schemaname = 'storage'
-      AND tablename = 'objects'
-      AND policyname = ANY (ARRAY[
-        'Allow authenticated photo upload', 'Allow authenticated photo read',
-        'Allow authenticated photo update', 'Allow authenticated photo delete',
-        'Allow authenticated video upload', 'Allow authenticated video read',
-        'Allow authenticated video update', 'Allow authenticated video delete',
-        'Allow authenticated audio upload', 'Allow authenticated audio read',
-        'Allow authenticated audio update', 'Allow authenticated audio delete',
-        'Allow authenticated thumbnail upload', 'Allow authenticated thumbnail read',
-        'Allow authenticated thumbnail update', 'Allow authenticated thumbnail delete'
-      ])
-  LOOP
-    EXECUTE format(
-      'DROP POLICY %I ON storage.objects',
-      existing_policy.policyname
-    );
-  END LOOP;
-END;
-$$;
-
-CREATE POLICY photos_world_storage_access ON storage.objects
-  FOR ALL TO authenticated
-  USING (bucket_id = 'photos' AND split_part(name, '/', 1) = (SELECT auth.uid())::text)
-  WITH CHECK (bucket_id = 'photos' AND split_part(name, '/', 1) = (SELECT auth.uid())::text);
-
-CREATE POLICY videos_world_storage_access ON storage.objects
-  FOR ALL TO authenticated
-  USING (bucket_id = 'videos' AND split_part(name, '/', 1) = (SELECT auth.uid())::text)
-  WITH CHECK (bucket_id = 'videos' AND split_part(name, '/', 1) = (SELECT auth.uid())::text);
-
-CREATE POLICY audio_world_storage_access ON storage.objects
-  FOR ALL TO authenticated
-  USING (bucket_id = 'audio' AND split_part(name, '/', 1) = (SELECT auth.uid())::text)
-  WITH CHECK (bucket_id = 'audio' AND split_part(name, '/', 1) = (SELECT auth.uid())::text);
-
-CREATE POLICY thumbnails_world_storage_access ON storage.objects
-  FOR ALL TO authenticated
-  USING (bucket_id = 'thumbnails' AND split_part(name, '/', 1) = (SELECT auth.uid())::text)
-  WITH CHECK (bucket_id = 'thumbnails' AND split_part(name, '/', 1) = (SELECT auth.uid())::text);

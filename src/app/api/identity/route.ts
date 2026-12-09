@@ -1,41 +1,37 @@
-import { cookies } from 'next/headers';
 import {
+  clearWorldAccessCookie,
+  createWorldAccessCookie,
+  getAccessIdentityFromRequest,
+  getNeonSql,
   getWorldForAccessIdentity,
   hashAccessIdentity,
   isValidAccessIdentity,
-  getSupabaseAdminClient,
-  WORLD_ACCESS_COOKIE,
-} from '@/lib/supabase/server';
+  isNextPrerenderInterrupted,
+  type WorldSessionRecord,
+} from '@/lib/neon/server';
 
 const noStore = { 'Cache-Control': 'no-store' };
-const cookieOptions = {
-  httpOnly: true,
-  maxAge: 60 * 60 * 24 * 60,
-  path: '/',
-  sameSite: 'strict' as const,
-  secure: process.env.NODE_ENV === 'production',
-};
 
-function errorResponse(message: string, status: number) {
-  return Response.json({ error: message }, { status, headers: noStore });
+function errorResponse(message: string, status: number, clearCookie = false) {
+  const headers = new Headers(noStore);
+  if (clearCookie) headers.set('Set-Cookie', clearWorldAccessCookie());
+  return Response.json({ error: message }, { status, headers });
 }
 
 function isSameOrigin(request: Request): boolean {
   return request.headers.get('origin') === new URL(request.url).origin;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const accessIdentity = cookieStore.get(WORLD_ACCESS_COOKIE)?.value;
+    const accessIdentity = getAccessIdentityFromRequest(request);
     if (!isValidAccessIdentity(accessIdentity)) {
       return errorResponse('No active world session.', 401);
     }
 
     const world = await getWorldForAccessIdentity(accessIdentity);
     if (!world) {
-      cookieStore.delete(WORLD_ACCESS_COOKIE);
-      return errorResponse('No active world session.', 401);
+      return errorResponse('No active world session.', 401, true);
     }
 
     return Response.json(
@@ -51,6 +47,7 @@ export async function GET() {
       { headers: noStore }
     );
   } catch (error) {
+    if (isNextPrerenderInterrupted(error)) throw error;
     console.error('World identity lookup failed.', error);
     return errorResponse('World identity could not be loaded.', 503);
   }
@@ -68,10 +65,11 @@ export async function POST(request: Request) {
     return errorResponse('A valid JSON request is required.', 400);
   }
 
-  const cookieStore = await cookies();
   if (body.action === 'logout') {
-    cookieStore.delete(WORLD_ACCESS_COOKIE);
-    return new Response(null, { status: 204, headers: noStore });
+    return new Response(null, {
+      status: 204,
+      headers: { ...noStore, 'Set-Cookie': clearWorldAccessCookie() },
+    });
   }
 
   if (!isValidAccessIdentity(body.accessIdentity)) {
@@ -91,21 +89,25 @@ export async function POST(request: Request) {
         return errorResponse('A name between 1 and 80 characters is required.', 400);
       }
 
-      const { data, error } = await getSupabaseAdminClient()
-        .from('worlds')
-        .upsert(
-          {
-            access_identity_hash: hashAccessIdentity(accessIdentity),
-            display_name: body.displayName.trim(),
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'access_identity_hash' }
+      const hash = hashAccessIdentity(accessIdentity);
+      const rows = await getNeonSql()`
+        INSERT INTO public.worlds (
+          access_identity_hash,
+          display_name,
+          updated_at
         )
-        .select('id, display_name, created_at')
-        .single();
+        VALUES (${hash}, ${body.displayName.trim()}, now())
+        ON CONFLICT (access_identity_hash)
+        DO UPDATE SET
+          display_name = EXCLUDED.display_name,
+          updated_at = now()
+        RETURNING
+          id::text AS id,
+          display_name,
+          created_at::text AS created_at
+      `;
 
-      if (error) throw error;
-      world = data;
+      world = (rows[0] as WorldSessionRecord | undefined) ?? null;
     } else if (body.action !== 'restore') {
       return errorResponse('The requested identity action is invalid.', 400);
     }
@@ -114,7 +116,6 @@ export async function POST(request: Request) {
       return errorResponse('That access key was not recognized.', 401);
     }
 
-    cookieStore.set(WORLD_ACCESS_COOKIE, accessIdentity, cookieOptions);
     return Response.json(
       {
         identity: {
@@ -125,9 +126,15 @@ export async function POST(request: Request) {
           lastAccessedAt: new Date().toISOString(),
         },
       },
-      { headers: noStore }
+      {
+        headers: {
+          ...noStore,
+          'Set-Cookie': createWorldAccessCookie(accessIdentity),
+        },
+      }
     );
   } catch (error) {
+    if (isNextPrerenderInterrupted(error)) throw error;
     console.error('World identity update failed.', error);
     return errorResponse('World identity could not be saved.', 503);
   }

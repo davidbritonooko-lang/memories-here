@@ -9,7 +9,7 @@ import {
   SIMULATED_COMMENT_POOL,
   generateRandomSimulatedComment,
 } from '@/features/peshtok';
-import { peshtokRepo } from '@/lib/supabase/db';
+import { peshtokRepo } from '@/lib/neon/db';
 
 describe('Phase 14-16: PeshTok Acceptance Tests', () => {
   describe('Simulated Social Engine (Spec Section 35)', () => {

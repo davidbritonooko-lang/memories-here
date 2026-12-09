@@ -11,7 +11,7 @@ import {
   resolvePresentationSettings,
 } from '@/engines/moments';
 import type { MomentLayoutType } from '@/types';
-import { momentsRepo } from '@/lib/supabase/db';
+import { momentsRepo } from '@/lib/neon/db';
 
 describe('Phase 11 & 12: Moment Detail & Editor Acceptance Tests', () => {
   describe('Moment Layout Engine (Spec Section 18, 19)', () => {

@@ -1,18 +1,31 @@
 # Peshie — Her World
 
-Peshie is a private personal archive for moments, photos, videos, notes, and soundtracks. The application uses Next.js 16, React 19, TypeScript, and Supabase.
+Peshie is a private personal archive for moments, photos, videos, notes, and soundtracks. The application uses Next.js 16, React 19, TypeScript, Neon PostgreSQL, Neon Data API, and Neon Object Storage.
+
+## Architecture
+
+| Component | Technology | Responsibility |
+|---|---|---|
+| Web application and API | Vercel / Next.js | UI, server routes, identity validation, signed storage URLs |
+| Relational database | Neon PostgreSQL 17 | World identities, preferences, media metadata, moments, comments, likes, archive |
+| Browser database access | Neon Data API / PostgREST | Authenticated CRUD and RPC calls protected by PostgreSQL RLS |
+| World authentication | Application-managed ES256 JWTs | HttpOnly recovery cookie, short-lived world-scoped JWT |
+| Private media | Neon Object Storage | Private S3-compatible bucket with short-lived presigned URLs |
+| Cleanup | Neon SQL outbox + Vercel Cron | Durable, retryable deletion of media after archive purges |
+
+The browser never receives the PostgreSQL connection string, object-storage credentials, or JWT private signing key. World IDs are taken from a validated server-side recovery cookie when signing JWTs; the database enforces world isolation through RLS.
 
 ## Implemented product areas
 
 | Phase | Product area | Current implementation |
 |---|---|---|
 | 1–3 | Foundation, design system, application shell | Next.js app, shared UI primitives, responsive navigation and layout |
-| 4 | World identity | Server-validated recovery identity, hashed recovery keys, HttpOnly session cookie, short-lived world-scoped JWT |
-| 5–6 | Database and storage | Supabase schema, world-scoped access policies, private media buckets and signed URLs |
+| 4 | World identity | Hashed recovery identity, HttpOnly session cookie, short-lived ES256 world JWT |
+| 5–6 | Database and storage | Neon schema, world-scoped RLS, private object bucket and presigned URLs |
 | 7 | Media management | Photo/video upload and media association workflows |
 | 8–9 | Music engine and soundtrack library | Track management, playback queue and soundtrack browsing |
 | 10–12 | Moments | Moment creation, listing, detail presentation and associated media/soundtrack data |
-| 13 | Archive | Transactional archive/restore/purge with a durable Storage cleanup outbox |
+| 13 | Archive | Transactional archive/restore/purge with a durable media-cleanup outbox |
 | 14–16 | PeshTok | Short-video feed, playback, comments and likes |
 | 17 | Installation | Installability detection and PWA manifest/service worker support |
 | 18 | Offline | Opt-in, world-scoped media caching; application routes still require connectivity |
@@ -20,41 +33,57 @@ Peshie is a private personal archive for moments, photos, videos, notes, and sou
 | 20 | Settings | World preference controls and cloud persistence |
 | 21 | Home | Recent activity, library summaries and contextual greeting |
 
-The phase labels reflect the implementation history in this repository; they are not a substitute for a separate product acceptance specification. A successful build and unit-test suite do not establish that every workflow has been verified against a live Supabase project or on physical mobile devices.
+The phase labels reflect the implementation history in this repository; they are not a substitute for a separate product acceptance specification. A successful build and unit-test suite do not establish that every workflow has been verified on physical mobile devices.
 
 ## Requirements
 
-- Node.js 22 or later
+- Node.js 26 or later
 - npm
-- A Supabase project with the required Storage and database features
+- A Neon PostgreSQL project with the Neon Data API enabled
+- A private Neon Object Storage bucket
 
 ## Local setup
 
-1. Copy `.env.example` to `.env.local` and fill in the values from your Supabase project.
-2. Apply every SQL migration in `supabase/migrations/` in numeric order (`001` through `006`). Review the migrations against the target project before applying them.
-3. Install dependencies and start the app:
+1. Copy .env.example to .env.local.
+2. Set the Neon database URL, Data API URL, ES256 private key, and private object-storage credentials.
+3. Apply neon/migrations/001_initial_schema.sql, then 003 through 006, in numeric order. 002_storage_buckets.sql documents the separately provisioned Neon Object Storage bucket; it is not a SQL migration.
+4. Install dependencies and start the app:
 
-   ```bash
+   ~~~bash
    npm ci
    npm run dev
-   ```
+   ~~~
 
-4. Open <http://localhost:3000>.
+5. Open http://localhost:3000.
 
-Do not deploy against a database that has only some of the migrations applied. Migration `003_private_world_auth.sql` replaces the earlier access model, hashes existing world recovery keys, removes the raw key column, and replaces the earlier broad policies. Migration `006_world_preferences_update.sql` permits authenticated worlds to update only their own `preferences` and `updated_at` columns.
+Do not deploy against a database that has only some of the migrations applied. Migration 003_private_world_auth.sql hashes existing recovery keys, removes the raw key column, and replaces earlier access policies. Migration 006_world_preferences_update.sql permits authenticated worlds to update only their own preferences and updated_at columns.
+
+## Neon project configuration
+
+The Preview database uses PostgreSQL 17 in eu-central-1 (Frankfurt). The Neon Data API is configured with an external JWT provider that reads the public key from:
+
+https://raw.githubusercontent.com/davidbritonooko-lang/memories-here/fix/release-hardening/public/.well-known/jwks.json
+
+The provider requires the aud claim peshie-preview and a role claim of authenticated. The JWT subject is the world UUID. RLS policies use Neon’s auth.uid() function to scope all data access to that world.
+
+The private object-storage bucket is peshie-media. Object keys use the form {world_id}/{photos|videos|audio|thumbnails}/{filename}. Upload, download and deletion URLs are short-lived and issued only after the server validates the active world cookie and path ownership.
 
 ## Environment variables
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL used by the browser SDK |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Public anon/publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Server-only key used for world identity operations and private cleanup |
-| `SUPABASE_JWT_SECRET` | Yes | Server-only HS256 signing secret for short-lived world-scoped JWTs |
-| `SUPABASE_URL` | No | Optional server-side URL; defaults to `NEXT_PUBLIC_SUPABASE_URL` |
-| `CRON_SECRET` | Yes for scheduled cleanup | Bearer token used to authenticate the scheduled Storage cleanup route |
+| DATABASE_URL | Yes | Server-only Neon PostgreSQL connection string |
+| NEXT_PUBLIC_NEON_DATA_API_URL | Yes | Public Neon Data API URL ending in /rest/v1 |
+| WORLD_JWT_AUDIENCE | Yes | Expected audience for world-scoped JWTs |
+| WORLD_JWT_PRIVATE_KEY_B64 | Yes | Base64-encoded ES256 private key; server-only |
+| NEON_STORAGE_ENDPOINT | Yes | Neon Object Storage S3 endpoint |
+| NEON_STORAGE_REGION | Yes | Object-storage region |
+| NEON_STORAGE_BUCKET | Yes | Private media bucket name |
+| NEON_STORAGE_ACCESS_KEY_ID | Yes | Server-only object-storage access key |
+| NEON_STORAGE_SECRET_ACCESS_KEY | Yes | Server-only object-storage secret |
+| CRON_SECRET | Yes for scheduled cleanup | Bearer token protecting the scheduled cleanup route |
 
-Never expose `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_JWT_SECRET` to the browser, prefix them with `NEXT_PUBLIC_`, or commit their values. The service-role key bypasses row-level security. Use the JWT signing secret configured for the target Supabase project.
+Never expose DATABASE_URL, WORLD_JWT_PRIVATE_KEY_B64, or object-storage credentials to the browser, prefix them with NEXT_PUBLIC_, or commit their values.
 
 World recovery keys are generated using cryptographic randomness. The server stores only their SHA-256 hashes and sets an HttpOnly session cookie. Treat a recovery key as a password. A recovery link containing the key can restore access on another device; the query parameter is removed from the address bar after it is read.
 
@@ -62,18 +91,18 @@ World recovery keys are generated using cryptographic randomness. The server sto
 
 Run these checks from the repository root:
 
-```bash
+~~~bash
 npm ci
 npm run type-check
 npm run lint
 npm test
 npm run build
-```
+~~~
 
-Unit tests use a local-only Supabase URL fallback and should not require a live project. Live database policies, migrations, Storage permissions, scheduled cleanup, and authenticated multi-device recovery must still be verified against a non-production Supabase project before production release.
+Unit tests use local-only client configuration and do not require a live Neon project. Live database policies, migrations, object-storage CORS and signed uploads, scheduled cleanup, and authenticated multi-device recovery must be verified against the non-production Preview project before production release.
 
 ## Deployment notes
 
-Configure all required environment variables in the appropriate Vercel environments. Apply and verify the database migrations separately; deploying the Next.js application does not apply SQL migrations automatically. Keep the cron route protected by `CRON_SECRET` and configure the Vercel Cron schedule from `vercel.json`.
+The Preview Vercel project is configured independently from production. Its Neon credentials and signing keys are scoped to the fix/release-hardening Preview branch. SQL migrations are applied separately; deploying the Next.js application does not apply database migrations automatically. Keep the cron route protected by CRON_SECRET and configure the Vercel Cron schedule from vercel.json.
 
 The current installation experience is a Progressive Web App. A native Android/Capacitor package and physical-device acceptance test are not part of this repository checkout.

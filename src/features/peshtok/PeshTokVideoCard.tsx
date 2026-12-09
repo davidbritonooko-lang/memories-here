@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Heart, MessageCircle, Volume2, VolumeX, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMusic } from '@/engines/music';
-import { peshtokRepo } from '@/lib/supabase/db';
+import { peshtokRepo } from '@/lib/neon/db';
 import type { PeshTokVideo } from '@/types';
 import { CommentsDrawer } from './CommentsDrawer';
 

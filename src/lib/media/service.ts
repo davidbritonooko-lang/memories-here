@@ -7,7 +7,7 @@
 
 import { deleteFile, uploadFile } from '@/lib/storage/client';
 import { validateFile } from '@/lib/storage/validation';
-import { photosRepo, videosRepo, soundtrackRepo } from '@/lib/supabase/db';
+import { photosRepo, videosRepo, soundtrackRepo } from '@/lib/neon/db';
 import { extractImageDimensions, extractVideoMetadata, generateVideoThumbnailBlob } from './metadata';
 import type { Photo, Video, Track } from '@/types';
 

@@ -1,30 +1,35 @@
-import { cookies } from 'next/headers';
 import {
+  clearWorldAccessCookie,
   createWorldAccessToken,
+  getAccessIdentityFromRequest,
   getWorldForAccessIdentity,
   isValidAccessIdentity,
-  WORLD_ACCESS_COOKIE,
-} from '@/lib/supabase/server';
+  isNextPrerenderInterrupted,
+} from '@/lib/neon/server';
 
 const noStore = { 'Cache-Control': 'no-store' };
 
-export async function GET() {
+function unauthorized(clearCookie = false) {
+  const headers = new Headers(noStore);
+  if (clearCookie) headers.set('Set-Cookie', clearWorldAccessCookie());
+  return Response.json({ error: 'No active world session.' }, { status: 401, headers });
+}
+
+export async function GET(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const accessIdentity = cookieStore.get(WORLD_ACCESS_COOKIE)?.value;
-    if (!isValidAccessIdentity(accessIdentity)) {
-      return Response.json({ error: 'No active world session.' }, { status: 401, headers: noStore });
-    }
+    const accessIdentity = getAccessIdentityFromRequest(request);
+    if (!isValidAccessIdentity(accessIdentity)) return unauthorized();
 
     const world = await getWorldForAccessIdentity(accessIdentity);
-    if (!world) {
-      cookieStore.delete(WORLD_ACCESS_COOKIE);
-      return Response.json({ error: 'No active world session.' }, { status: 401, headers: noStore });
-    }
+    if (!world) return unauthorized(true);
 
     const session = createWorldAccessToken(world.id);
-    return Response.json(session, { headers: noStore });
+    return Response.json(
+      { accessToken: session.token, expiresAt: session.expiresAt },
+      { headers: noStore }
+    );
   } catch (error) {
+    if (isNextPrerenderInterrupted(error)) throw error;
     console.error('World session token issuance failed.', error);
     return Response.json(
       { error: 'A private-world session could not be created.' },

@@ -1,0 +1,7 @@
+-- Peshie private media storage is provisioned in Neon Object Storage.
+-- Bucket: peshie-media
+-- Access level: private
+-- Object keys are scoped as: {world_id}/{photos|videos|audio|thumbnails}/{filename}
+-- Runtime access is mediated by authenticated Next.js routes that issue short-lived
+-- S3-compatible presigned URLs. No public or anonymous bucket access is enabled.
+-- File size and MIME allowlists are enforced by src/lib/storage/validation.ts.

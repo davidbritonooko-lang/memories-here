@@ -15,7 +15,7 @@ import {
   todayISO,
 } from '@/features/moments/utils';
 import type { MomentWithMedia } from '@/features/moments/utils';
-import { momentsRepo } from '@/lib/supabase/db';
+import { momentsRepo } from '@/lib/neon/db';
 
 // ---------------------------------------------------------------------------
 // Helper: create a minimal MomentWithMedia

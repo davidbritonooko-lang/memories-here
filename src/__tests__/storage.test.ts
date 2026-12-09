@@ -31,54 +31,19 @@ describe('Phase 6: Storage Foundation Acceptance Tests', () => {
   // -----------------------------------------------------------------------
   // Migration file
   // -----------------------------------------------------------------------
-  describe('Storage Bucket Migration (Spec Sections 4, 16, 17, 20, 48)', () => {
+  describe('Neon Object Storage Provisioning', () => {
     const migrationPath = path.resolve(
       process.cwd(),
-      'supabase/migrations/002_storage_buckets.sql',
+      'neon/migrations/002_storage_buckets.sql',
     );
 
-    it('migration script 002_storage_buckets.sql exists and is non-empty', () => {
+    it('documents the private Neon media bucket and scoped object keys', () => {
       expect(fs.existsSync(migrationPath)).toBe(true);
       const content = fs.readFileSync(migrationPath, 'utf8');
-      expect(content.length).toBeGreaterThan(200);
-    });
-
-    it('defines all required storage buckets', () => {
-      const content = fs.readFileSync(migrationPath, 'utf8');
-      expect(content).toContain("'photos'");
-      expect(content).toContain("'videos'");
-      expect(content).toContain("'audio'");
-      expect(content).toContain("'thumbnails'");
-    });
-
-    it('all buckets are private (public = false)', () => {
-      const content = fs.readFileSync(migrationPath, 'utf8');
-      // Each INSERT should have `false` for public column
-      expect(content).not.toContain('public, true');
-      // Verify explicit false
-      const falseCount = (content.match(/false/g) || []).length;
-      expect(falseCount).toBeGreaterThanOrEqual(4);
-    });
-
-    it('defines file size limits for each bucket', () => {
-      const content = fs.readFileSync(migrationPath, 'utf8');
-      // 50 MB, 500 MB, 100 MB, 5 MB
-      expect(content).toContain('52428800');
-      expect(content).toContain('524288000');
-      expect(content).toContain('104857600');
-      expect(content).toContain('5242880');
-    });
-
-    it('defines storage RLS policies for all buckets', () => {
-      const content = fs.readFileSync(migrationPath, 'utf8');
-      const buckets = ['photos', 'videos', 'audio', 'thumbnails'];
-      for (const bucket of buckets) {
-        // Each bucket should have INSERT/SELECT/UPDATE/DELETE policies
-        expect(content).toContain(`bucket_id = '${bucket}'`);
-      }
-      // At least 16 policies (4 operations × 4 buckets)
-      const policyCount = (content.match(/CREATE POLICY/g) || []).length;
-      expect(policyCount).toBeGreaterThanOrEqual(16);
+      expect(content).toContain('peshie-media');
+      expect(content).toContain('Access level: private');
+      expect(content).toContain('{world_id}/{photos|videos|audio|thumbnails}/{filename}');
+      expect(content).toContain('presigned URLs');
     });
   });
 

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Archive, Sparkles, Filter } from 'lucide-react';
 import { useWorldIdentity } from '@/features/identity';
-import { archiveRepo } from '@/lib/supabase/db';
+import { archiveRepo } from '@/lib/neon/db';
 import { useOffline } from '@/engines/offline';
 import { useToast } from '@/components/ui/toast';
 import { Tabs } from '@/components/ui/tabs';

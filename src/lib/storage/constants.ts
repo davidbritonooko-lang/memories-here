@@ -1,7 +1,7 @@
 /**
  * Storage Constants
- * Bucket names, size limits, and allowed MIME types for Supabase Storage.
- * Must stay in sync with supabase/migrations/002_storage_buckets.sql
+ * Bucket names, size limits, and allowed MIME types for Neon Object Storage.
+ * Must stay in sync with neon/migrations/002_storage_buckets.sql
  */
 
 // ---------------------------------------------------------------------------

@@ -8,7 +8,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Tabs } from '@/components/ui/tabs';
 import { MediaUploadDropzone } from '@/components/media/media-upload-dropzone';
 import { uploadAndRegisterPhoto, uploadAndRegisterVideo } from '@/lib/media/service';
-import { soundtrackRepo } from '@/lib/supabase/db';
+import { soundtrackRepo } from '@/lib/neon/db';
 import type { Track } from '@/types';
 import { formatTrackTitle } from '@/features/soundtrack/utils';
 

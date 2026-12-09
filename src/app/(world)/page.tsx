@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Camera, Film, Music, Archive, Sparkles, Play, Pause, ArrowRight } from 'lucide-react';
 import { useWorldIdentity } from '@/features/identity';
 import { useMusic } from '@/engines/music';
-import { momentsRepo, soundtrackRepo, peshtokRepo } from '@/lib/supabase/db';
+import { momentsRepo, soundtrackRepo, peshtokRepo } from '@/lib/neon/db';
 import { getSignedUrl } from '@/lib/storage/client';
 import { getAmbientGreeting } from '@/features/home';
 import { Card } from '@/components/ui/card';

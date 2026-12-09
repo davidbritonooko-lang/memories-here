@@ -1,6 +1,6 @@
 /**
- * Supabase Database TypeScript Definitions
- * Maps to the PostgreSQL schema after all migrations in supabase/migrations/.
+ * Neon PostgreSQL Database TypeScript Definitions
+ * Maps to the PostgreSQL schema after all migrations in neon/migrations/.
  */
 
 export type Json =
