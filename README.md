@@ -37,7 +37,7 @@ The phase labels reflect the implementation history in this repository; they are
 
 ## Requirements
 
-- Node.js 26 or later
+- Node.js 26.x
 - npm
 - A Neon PostgreSQL project with the Neon Data API enabled
 - A private Neon Object Storage bucket
