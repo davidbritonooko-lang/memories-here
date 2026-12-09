@@ -1,14 +1,25 @@
 -- Private world authorization.
--- Access keys are only used by the server to issue short-lived, world-scoped
--- JWTs. Browser clients never receive the service-role key.
+-- Recovery keys are hashed at rest. The server issues short-lived world JWTs;
+-- browser clients never receive PostgreSQL or signing credentials.
 
 ALTER TABLE public.worlds
   ADD COLUMN IF NOT EXISTS access_identity_hash TEXT;
 
-UPDATE public.worlds
-SET access_identity_hash = encode(digest(access_identity, 'sha256'), 'hex')
-WHERE access_identity_hash IS NULL;
-
+DO $migration$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'worlds'
+      AND column_name = 'access_identity'
+  ) THEN
+    UPDATE public.worlds
+    SET access_identity_hash = encode(digest(access_identity, 'sha256'), 'hex')
+    WHERE access_identity_hash IS NULL;
+  END IF;
+END;
+$migration$;
 ALTER TABLE public.worlds
   ALTER COLUMN access_identity_hash SET NOT NULL;
 
@@ -17,6 +28,24 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_worlds_access_identity_hash
 
 DROP INDEX IF EXISTS public.idx_worlds_access_identity;
 ALTER TABLE public.worlds DROP COLUMN IF EXISTS access_identity;
+
+CREATE SCHEMA IF NOT EXISTS internal;
+
+CREATE OR REPLACE FUNCTION internal.current_world_id()
+RETURNS UUID
+LANGUAGE sql
+STABLE
+SET search_path = pg_catalog
+AS $function$
+  SELECT NULLIF(
+    NULLIF(pg_catalog.current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub',
+    ''
+  )::uuid;
+$function$;
+
+REVOKE ALL ON FUNCTION internal.current_world_id() FROM PUBLIC;
+GRANT USAGE ON SCHEMA internal TO authenticated, anonymous;
+GRANT EXECUTE ON FUNCTION internal.current_world_id() TO authenticated, anonymous;
 
 DO $$
 DECLARE
@@ -65,90 +94,90 @@ GRANT SELECT (id, display_name, preferences, created_at, updated_at)
 
 CREATE POLICY world_owner_read ON public.worlds
   FOR SELECT TO authenticated
-  USING (id = (SELECT auth.uid()));
+  USING (id = (SELECT internal.current_world_id()));
 
 CREATE POLICY user_profiles_world_access ON public.user_profiles
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
-  WITH CHECK (world_id = (SELECT auth.uid()));
+  USING (world_id = (SELECT internal.current_world_id()))
+  WITH CHECK (world_id = (SELECT internal.current_world_id()));
 
 CREATE POLICY locations_world_access ON public.locations
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
-  WITH CHECK (world_id = (SELECT auth.uid()));
+  USING (world_id = (SELECT internal.current_world_id()))
+  WITH CHECK (world_id = (SELECT internal.current_world_id()));
 
 CREATE POLICY captions_world_access ON public.captions
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
-  WITH CHECK (world_id = (SELECT auth.uid()));
+  USING (world_id = (SELECT internal.current_world_id()))
+  WITH CHECK (world_id = (SELECT internal.current_world_id()));
 
 CREATE POLICY caption_groups_world_access ON public.caption_groups
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
+  USING (world_id = (SELECT internal.current_world_id()))
   WITH CHECK (
-    world_id = (SELECT auth.uid())
+    world_id = (SELECT internal.current_world_id())
     AND (
       caption_id IS NULL
       OR EXISTS (
         SELECT 1 FROM public.captions c
-        WHERE c.id = caption_id AND c.world_id = (SELECT auth.uid())
+        WHERE c.id = caption_id AND c.world_id = (SELECT internal.current_world_id())
       )
     )
   );
 
 CREATE POLICY photos_world_access ON public.photos
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
-  WITH CHECK (world_id = (SELECT auth.uid()));
+  USING (world_id = (SELECT internal.current_world_id()))
+  WITH CHECK (world_id = (SELECT internal.current_world_id()));
 
 CREATE POLICY videos_world_access ON public.videos
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
-  WITH CHECK (world_id = (SELECT auth.uid()));
+  USING (world_id = (SELECT internal.current_world_id()))
+  WITH CHECK (world_id = (SELECT internal.current_world_id()));
 
 CREATE POLICY tracks_world_access ON public.tracks
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
-  WITH CHECK (world_id = (SELECT auth.uid()));
+  USING (world_id = (SELECT internal.current_world_id()))
+  WITH CHECK (world_id = (SELECT internal.current_world_id()));
 
 CREATE POLICY playlists_world_access ON public.playlists
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
-  WITH CHECK (world_id = (SELECT auth.uid()));
+  USING (world_id = (SELECT internal.current_world_id()))
+  WITH CHECK (world_id = (SELECT internal.current_world_id()));
 
 CREATE POLICY playlist_tracks_world_access ON public.playlist_tracks
   FOR ALL TO authenticated
   USING (
     EXISTS (
       SELECT 1 FROM public.playlists p
-      WHERE p.id = playlist_id AND p.world_id = (SELECT auth.uid())
+      WHERE p.id = playlist_id AND p.world_id = (SELECT internal.current_world_id())
     )
     AND EXISTS (
       SELECT 1 FROM public.tracks t
-      WHERE t.id = track_id AND t.world_id = (SELECT auth.uid())
+      WHERE t.id = track_id AND t.world_id = (SELECT internal.current_world_id())
     )
   )
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.playlists p
-      WHERE p.id = playlist_id AND p.world_id = (SELECT auth.uid())
+      WHERE p.id = playlist_id AND p.world_id = (SELECT internal.current_world_id())
     )
     AND EXISTS (
       SELECT 1 FROM public.tracks t
-      WHERE t.id = track_id AND t.world_id = (SELECT auth.uid())
+      WHERE t.id = track_id AND t.world_id = (SELECT internal.current_world_id())
     )
   );
 
 CREATE POLICY moments_world_access ON public.moments
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
+  USING (world_id = (SELECT internal.current_world_id()))
   WITH CHECK (
-    world_id = (SELECT auth.uid())
+    world_id = (SELECT internal.current_world_id())
     AND (
       location_id IS NULL
       OR EXISTS (
         SELECT 1 FROM public.locations l
-        WHERE l.id = location_id AND l.world_id = (SELECT auth.uid())
+        WHERE l.id = location_id AND l.world_id = (SELECT internal.current_world_id())
       )
     )
   );
@@ -158,34 +187,34 @@ CREATE POLICY moment_photos_world_access ON public.moment_photos
   USING (
     EXISTS (
       SELECT 1 FROM public.moments m
-      WHERE m.id = moment_id AND m.world_id = (SELECT auth.uid())
+      WHERE m.id = moment_id AND m.world_id = (SELECT internal.current_world_id())
     )
     AND EXISTS (
       SELECT 1 FROM public.photos p
-      WHERE p.id = photo_id AND p.world_id = (SELECT auth.uid())
+      WHERE p.id = photo_id AND p.world_id = (SELECT internal.current_world_id())
     )
   )
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.moments m
-      WHERE m.id = moment_id AND m.world_id = (SELECT auth.uid())
+      WHERE m.id = moment_id AND m.world_id = (SELECT internal.current_world_id())
     )
     AND EXISTS (
       SELECT 1 FROM public.photos p
-      WHERE p.id = photo_id AND p.world_id = (SELECT auth.uid())
+      WHERE p.id = photo_id AND p.world_id = (SELECT internal.current_world_id())
     )
     AND (
       caption_id IS NULL
       OR EXISTS (
         SELECT 1 FROM public.captions c
-        WHERE c.id = caption_id AND c.world_id = (SELECT auth.uid())
+        WHERE c.id = caption_id AND c.world_id = (SELECT internal.current_world_id())
       )
     )
     AND (
       caption_group_id IS NULL
       OR EXISTS (
         SELECT 1 FROM public.caption_groups cg
-        WHERE cg.id = caption_group_id AND cg.world_id = (SELECT auth.uid())
+        WHERE cg.id = caption_group_id AND cg.world_id = (SELECT internal.current_world_id())
       )
     )
   );
@@ -195,27 +224,27 @@ CREATE POLICY moment_videos_world_access ON public.moment_videos
   USING (
     EXISTS (
       SELECT 1 FROM public.moments m
-      WHERE m.id = moment_id AND m.world_id = (SELECT auth.uid())
+      WHERE m.id = moment_id AND m.world_id = (SELECT internal.current_world_id())
     )
     AND EXISTS (
       SELECT 1 FROM public.videos v
-      WHERE v.id = video_id AND v.world_id = (SELECT auth.uid())
+      WHERE v.id = video_id AND v.world_id = (SELECT internal.current_world_id())
     )
   )
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.moments m
-      WHERE m.id = moment_id AND m.world_id = (SELECT auth.uid())
+      WHERE m.id = moment_id AND m.world_id = (SELECT internal.current_world_id())
     )
     AND EXISTS (
       SELECT 1 FROM public.videos v
-      WHERE v.id = video_id AND v.world_id = (SELECT auth.uid())
+      WHERE v.id = video_id AND v.world_id = (SELECT internal.current_world_id())
     )
     AND (
       caption_id IS NULL
       OR EXISTS (
         SELECT 1 FROM public.captions c
-        WHERE c.id = caption_id AND c.world_id = (SELECT auth.uid())
+        WHERE c.id = caption_id AND c.world_id = (SELECT internal.current_world_id())
       )
     )
   );
@@ -225,66 +254,66 @@ CREATE POLICY moment_tracks_world_access ON public.moment_tracks
   USING (
     EXISTS (
       SELECT 1 FROM public.moments m
-      WHERE m.id = moment_id AND m.world_id = (SELECT auth.uid())
+      WHERE m.id = moment_id AND m.world_id = (SELECT internal.current_world_id())
     )
     AND EXISTS (
       SELECT 1 FROM public.tracks t
-      WHERE t.id = track_id AND t.world_id = (SELECT auth.uid())
+      WHERE t.id = track_id AND t.world_id = (SELECT internal.current_world_id())
     )
   )
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.moments m
-      WHERE m.id = moment_id AND m.world_id = (SELECT auth.uid())
+      WHERE m.id = moment_id AND m.world_id = (SELECT internal.current_world_id())
     )
     AND EXISTS (
       SELECT 1 FROM public.tracks t
-      WHERE t.id = track_id AND t.world_id = (SELECT auth.uid())
+      WHERE t.id = track_id AND t.world_id = (SELECT internal.current_world_id())
     )
   );
 
 CREATE POLICY peshtok_videos_world_access ON public.peshtok_videos
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
+  USING (world_id = (SELECT internal.current_world_id()))
   WITH CHECK (
-    world_id = (SELECT auth.uid())
+    world_id = (SELECT internal.current_world_id())
     AND EXISTS (
       SELECT 1 FROM public.videos v
-      WHERE v.id = video_id AND v.world_id = (SELECT auth.uid())
+      WHERE v.id = video_id AND v.world_id = (SELECT internal.current_world_id())
     )
   );
 
 CREATE POLICY comments_world_access ON public.comments
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
+  USING (world_id = (SELECT internal.current_world_id()))
   WITH CHECK (
-    world_id = (SELECT auth.uid())
+    world_id = (SELECT internal.current_world_id())
     AND EXISTS (
       SELECT 1 FROM public.peshtok_videos pv
-      WHERE pv.id = video_id AND pv.world_id = (SELECT auth.uid())
+      WHERE pv.id = video_id AND pv.world_id = (SELECT internal.current_world_id())
     )
   );
 
 CREATE POLICY likes_world_access ON public.likes
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
+  USING (world_id = (SELECT internal.current_world_id()))
   WITH CHECK (
-    world_id = (SELECT auth.uid())
+    world_id = (SELECT internal.current_world_id())
     AND EXISTS (
       SELECT 1 FROM public.peshtok_videos pv
-      WHERE pv.id = video_id AND pv.world_id = (SELECT auth.uid())
+      WHERE pv.id = video_id AND pv.world_id = (SELECT internal.current_world_id())
     )
   );
 
 CREATE POLICY archive_items_world_access ON public.archive_items
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
-  WITH CHECK (world_id = (SELECT auth.uid()));
+  USING (world_id = (SELECT internal.current_world_id()))
+  WITH CHECK (world_id = (SELECT internal.current_world_id()));
 
 CREATE POLICY offline_assets_world_access ON public.offline_assets
   FOR ALL TO authenticated
-  USING (world_id = (SELECT auth.uid()))
-  WITH CHECK (world_id = (SELECT auth.uid()));
+  USING (world_id = (SELECT internal.current_world_id()))
+  WITH CHECK (world_id = (SELECT internal.current_world_id()));
 
 CREATE OR REPLACE FUNCTION public.archive_world_entity(
   p_entity_type TEXT,
@@ -296,7 +325,7 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_world_id UUID := auth.uid();
+  v_world_id UUID := internal.current_world_id();
   v_updated_id UUID;
   v_now TIMESTAMPTZ := now();
 BEGIN
@@ -373,7 +402,7 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_world_id UUID := auth.uid();
+  v_world_id UUID := internal.current_world_id();
   v_track_number INTEGER;
   v_title TEXT;
 BEGIN

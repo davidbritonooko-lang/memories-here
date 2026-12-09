@@ -4,7 +4,9 @@
 GRANT UPDATE (preferences, updated_at)
   ON TABLE public.worlds TO authenticated;
 
+DROP POLICY IF EXISTS world_owner_update_preferences ON public.worlds;
+
 CREATE POLICY world_owner_update_preferences ON public.worlds
   FOR UPDATE TO authenticated
-  USING (id = (SELECT auth.uid()))
-  WITH CHECK (id = (SELECT auth.uid()));
+  USING (id = (SELECT internal.current_world_id()))
+  WITH CHECK (id = (SELECT internal.current_world_id()));

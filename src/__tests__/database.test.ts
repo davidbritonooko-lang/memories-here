@@ -27,8 +27,8 @@ describe('Neon PostgreSQL foundation', () => {
     }
 
     expect(auth).toContain('access_identity_hash');
-    expect(auth).toContain('id = (SELECT auth.uid())');
-    expect(auth).toContain('world_id = (SELECT auth.uid())');
+    expect(auth).toContain('id = (SELECT internal.current_world_id())');
+    expect(auth).toContain('world_id = (SELECT internal.current_world_id())');
     expect(auth).toContain('create_next_track');
     expect(auth).toContain('archive_world_entity');
     expect(auth).not.toContain('storage.objects');

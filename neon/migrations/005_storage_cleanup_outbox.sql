@@ -15,11 +15,13 @@ ALTER TABLE public.storage_cleanup_jobs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.storage_cleanup_jobs FROM anonymous, authenticated;
 GRANT INSERT ON TABLE public.storage_cleanup_jobs TO authenticated;
 
+DROP POLICY IF EXISTS "Authenticated worlds can enqueue their own media cleanup" ON public.storage_cleanup_jobs;
+
 CREATE POLICY "Authenticated worlds can enqueue their own media cleanup"
 ON public.storage_cleanup_jobs
 FOR INSERT
 TO authenticated
-WITH CHECK ((SELECT auth.uid()) = world_id);
+WITH CHECK ((SELECT internal.current_world_id()) = world_id);
 
 CREATE OR REPLACE FUNCTION public.purge_archived_world_entity(
   p_archive_item_id UUID,
@@ -31,7 +33,7 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_world_id UUID := auth.uid();
+  v_world_id UUID := internal.current_world_id();
   v_deleted_id UUID;
   v_storage_path TEXT;
   v_thumbnail_path TEXT;

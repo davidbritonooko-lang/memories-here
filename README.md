@@ -46,7 +46,7 @@ The phase labels reflect the implementation history in this repository; they are
 
 1. Copy .env.example to .env.local.
 2. Set the Neon database URL, Data API URL, ES256 private key, and private object-storage credentials.
-3. Apply neon/migrations/001_initial_schema.sql, then 003 through 006, in numeric order. 002_storage_buckets.sql documents the separately provisioned Neon Object Storage bucket; it is not a SQL migration.
+3. Apply neon/migrations/001_initial_schema.sql, then 003 through 007, in numeric order. 002_storage_buckets.sql documents the separately provisioned Neon Object Storage bucket; it is not a SQL migration.
 4. Install dependencies and start the app:
 
    ~~~bash
@@ -64,7 +64,7 @@ The Preview database uses PostgreSQL 17 in eu-central-1 (Frankfurt). The Neon Da
 
 https://raw.githubusercontent.com/davidbritonooko-lang/memories-here/fix/release-hardening/public/.well-known/jwks.json
 
-The provider requires the aud claim peshie-preview and a role claim of authenticated. The JWT subject is the world UUID. RLS policies use Neon’s auth.uid() function to scope all data access to that world.
+The provider requires the aud claim peshie-preview and a role claim of authenticated. The JWT subject is the world UUID. RLS policies use the private internal.current_world_id() helper, which reads the verified JWT subject from the Data API claims context and scopes access to that world.
 
 The private object-storage bucket is peshie-media. Object keys use the form {world_id}/{photos|videos|audio|thumbnails}/{filename}. Upload, download and deletion URLs are short-lived and issued only after the server validates the active world cookie and path ownership.
 

@@ -11,7 +11,7 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_world_id UUID := auth.uid();
+  v_world_id UUID := internal.current_world_id();
   v_updated_id UUID;
   v_now TIMESTAMPTZ := now();
 BEGIN
@@ -85,7 +85,7 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_world_id UUID := auth.uid();
+  v_world_id UUID := internal.current_world_id();
   v_deleted_id UUID;
 BEGIN
   IF v_world_id IS NULL THEN
