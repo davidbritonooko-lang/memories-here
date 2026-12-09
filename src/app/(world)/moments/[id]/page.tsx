@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { MomentDetailView } from '@/features/moments';
 
 export const metadata: Metadata = {
-  title: 'Moment — Peshie Her World',
+  title: 'Memory — Peshie Her World',
 };
 
 export default async function MomentDetailPage({

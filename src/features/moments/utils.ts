@@ -10,6 +10,9 @@ export interface MomentWithMedia {
   id: string;
   world_id: string;
   title: string;
+  description?: string | null;
+  category?: string | null;
+  tags?: string[];
   date: string;
   location_id?: string | null;
   location?: { id: string; name: string } | null;

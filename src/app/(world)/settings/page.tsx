@@ -49,6 +49,7 @@ export default function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [isCaching, setIsCaching] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const worldId = identity?.worldId ?? null;
 
@@ -190,6 +191,22 @@ export default function SettingsPage() {
     }
   };
 
+  const handleExport = () => {
+    if (!worldId) {
+      showToast('Your private space is unavailable. Reconnect and try again.', 'error');
+      return;
+    }
+    setIsExporting(true);
+    showToast('Preparing your private archive. The download will begin when it is ready.', 'info');
+    const downloadLink = document.createElement('a');
+    downloadLink.href = '/api/export';
+    downloadLink.download = 'peshie-archive.zip';
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    downloadLink.remove();
+    window.setTimeout(() => setIsExporting(false), 5000);
+  };
+
   const handleInstallClick = async () => {
     const installed = await promptInstall();
     if (installed) {
@@ -245,6 +262,29 @@ export default function SettingsPage() {
                 {worldId || 'Unavailable'}
               </p>
             </div>
+          </div>
+        </Card>
+
+        {/* Data Portability */}
+        <Card variant="default" className="p-5 sm:p-6 flex flex-col gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-accent/15 text-accent">
+              <Download className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-primary-text">Your Data</h2>
+              <p className="text-xs text-secondary-text">Download a copy of your personal world.</p>
+            </div>
+          </div>
+          <div className="border-t border-border pt-3 flex flex-col gap-3">
+            <p className="text-sm text-secondary-text leading-relaxed">
+              The ZIP archive includes your memories, original photos, videos, audio, playlists, collections, life chapters and archive records.
+              The export is not encrypted, so store it in a secure location.
+            </p>
+            <Button type="button" variant="secondary" onClick={handleExport} disabled={isExporting}>
+              {isExporting ? <Spinner size="sm" /> : <Download className="mr-2 h-4 w-4" />}
+              {isExporting ? 'Preparing archive…' : 'Download my archive'}
+            </Button>
           </div>
         </Card>
 

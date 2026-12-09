@@ -80,7 +80,7 @@ Music and audio intentionally associated with memories, chapters or user-created
 
 ### 5.7 Peshtok (repository currently labels it PeshTok)
 
-A distinct short-form expression experience. In the initial product, it remains inside the owner's private world. It is not a public cross-user social network. Cross-world discovery, comments, likes, sharing and public profiles require a separately approved social product specification, moderation design, age/safety policy and security review.
+A distinct short-form expression experience. In the initial product, it remains inside the owner's private world. It is a private short-form video journal in the initial release. Personal notes may be attached to a clip; likes and social engagement are not part of the private-first experience. It is not a public cross-user social network. Cross-world discovery, comments, likes, sharing and public profiles require a separately approved social product specification, moderation design, age/safety policy and security review.
 
 Synthetic sample comments may exist only in an isolated demo environment with unmistakable labels. They must not appear in real user feeds or be counted as engagement.
 

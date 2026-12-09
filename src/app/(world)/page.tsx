@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Camera, Film, Music, Archive, Sparkles, Play, Pause, ArrowRight } from 'lucide-react';
+import { Camera, Film, Music, Sparkles, Play, Pause, ArrowRight, BookOpen, CalendarDays, FolderOpen } from 'lucide-react';
 import { useWorldIdentity } from '@/features/identity';
 import { useMusic } from '@/engines/music';
 import { momentsRepo, soundtrackRepo, peshtokRepo } from '@/lib/neon/db';
@@ -22,7 +22,7 @@ interface HomeSnapshot {
   latestMoment: MomentWithMedia | null;
   featuredTrack: Track | null;
   latestHeroUrl: string | null;
-  counts: { moments: number; tracks: number; peshtok: number };
+  counts: { memories: number; tracks: number; peshtok: number };
 }
 
 const EMPTY_HOME_SNAPSHOT: HomeSnapshot = {
@@ -30,7 +30,7 @@ const EMPTY_HOME_SNAPSHOT: HomeSnapshot = {
   latestMoment: null,
   featuredTrack: null,
   latestHeroUrl: null,
-  counts: { moments: 0, tracks: 0, peshtok: 0 },
+  counts: { memories: 0, tracks: 0, peshtok: 0 },
 };
 
 export default function HomePage() {
@@ -49,18 +49,16 @@ export default function HomePage() {
 
     const loadHomeData = async () => {
       try {
-        const [momentsData, tracksData, feedData] = await Promise.all([
-          momentsRepo.listByWorld(worldId),
-          soundtrackRepo.listTracks(worldId),
-          peshtokRepo.listFeed(worldId),
+        const [latestMemories, featuredTrack, memoryCount, trackCount, peshtokCount] = await Promise.all([
+          momentsRepo.listTimeline(worldId, 1, 0),
+          soundtrackRepo.getFeaturedTrack(worldId),
+          momentsRepo.countByWorld(worldId),
+          soundtrackRepo.countTracks(worldId),
+          peshtokRepo.countFeed(worldId),
         ]);
 
-        const momentsList = (momentsData || []) as unknown as MomentWithMedia[];
-        const tracksList = (tracksData || []) as unknown as Track[];
-        const feedList = feedData || [];
-
+        const firstMoment = (latestMemories?.[0] ?? null) as unknown as MomentWithMedia | null;
         let heroUrl: string | null = null;
-        const firstMoment = momentsList[0];
         if (firstMoment) {
           const heroPath = getHeroThumbnail(firstMoment);
           if (heroPath && !heroPath.startsWith('http') && !heroPath.startsWith('blob:')) {
@@ -75,12 +73,12 @@ export default function HomePage() {
         setSnapshot({
           worldId,
           latestMoment: firstMoment ?? null,
-          featuredTrack: tracksList[0] ?? null,
+          featuredTrack: featuredTrack as unknown as Track | null,
           latestHeroUrl: heroUrl,
           counts: {
-            moments: momentsList.length,
-            tracks: tracksList.length,
-            peshtok: feedList.length,
+            memories: memoryCount,
+            tracks: trackCount,
+            peshtok: peshtokCount,
           },
         });
       } catch {
@@ -182,14 +180,14 @@ export default function HomePage() {
               Recent Highlight
             </span>
             <Link
-              href="/moments"
+              href="/memories"
               className="text-xs text-accent hover:underline flex items-center gap-1"
             >
               View all <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
 
-          <Link href={`/moments/${latestMoment.id}`} className="group block">
+          <Link href={`/memories/${latestMoment.id}`} className="group block">
             <Card
               interactive
               variant="default"
@@ -238,20 +236,20 @@ export default function HomePage() {
           Explore {APP_NAME}
         </span>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Moments */}
-          <Link href="/moments">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Memories */}
+          <Link href="/memories">
             <Card interactive variant="default" className="p-5 h-full flex flex-col justify-between group">
               <div className="flex items-center justify-between">
                 <div className="p-3 rounded-2xl bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white transition-colors">
                   <Camera className="w-5 h-5" />
                 </div>
                 <span className="text-xs font-mono text-muted-text">
-                  {counts.moments} saved
+                  {counts.memories} saved
                 </span>
               </div>
               <div className="mt-6">
-                <h3 className="font-editorial text-lg font-semibold text-primary-text">Moments</h3>
+                <h3 className="font-editorial text-lg font-semibold text-primary-text">Memories</h3>
                 <p className="mt-1 text-xs text-secondary-text leading-relaxed">
                   Composed memories, each one worth keeping.
                 </p>
@@ -259,22 +257,66 @@ export default function HomePage() {
             </Card>
           </Link>
 
-          {/* PeshTok */}
+          {/* Journey */}
+          <Link href="/journey">
+            <Card interactive variant="default" className="p-5 h-full flex flex-col justify-between group">
+              <div className="flex items-center justify-between">
+                <div className="p-3 rounded-2xl bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white transition-colors">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <span className="text-xs font-mono text-muted-text">Timeline</span>
+              </div>
+              <div className="mt-6">
+                <h3 className="font-editorial text-lg font-semibold text-primary-text">Journey</h3>
+                <p className="mt-1 text-xs text-secondary-text leading-relaxed">Explore your history and organise it into life chapters.</p>
+              </div>
+            </Card>
+          </Link>
+
+          {/* Rediscover */}
+          <Link href="/rediscover">
+            <Card interactive variant="default" className="p-5 h-full flex flex-col justify-between group">
+              <div className="flex items-center justify-between">
+                <div className="p-3 rounded-2xl bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white transition-colors">
+                  <CalendarDays className="w-5 h-5" />
+                </div>
+                <span className="text-xs font-mono text-muted-text">On This Day</span>
+              </div>
+              <div className="mt-6">
+                <h3 className="font-editorial text-lg font-semibold text-primary-text">Rediscover</h3>
+                <p className="mt-1 text-xs text-secondary-text leading-relaxed">Return to memories from this date in previous years.</p>
+              </div>
+            </Card>
+          </Link>
+
+          {/* Collections */}
+          <Link href="/collections">
+            <Card interactive variant="default" className="p-5 h-full flex flex-col justify-between group">
+              <div className="flex items-center justify-between">
+                <div className="p-3 rounded-2xl bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white transition-colors">
+                  <FolderOpen className="w-5 h-5" />
+                </div>
+                <span className="text-xs font-mono text-muted-text">Your themes</span>
+              </div>
+              <div className="mt-6">
+                <h3 className="font-editorial text-lg font-semibold text-primary-text">Collections</h3>
+                <p className="mt-1 text-xs text-secondary-text leading-relaxed">Bring related memories together without making copies.</p>
+              </div>
+            </Card>
+          </Link>
+
+          {/* Peshtok */}
           <Link href="/peshtok">
             <Card interactive variant="default" className="p-5 h-full flex flex-col justify-between group">
               <div className="flex items-center justify-between">
                 <div className="p-3 rounded-2xl bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white transition-colors">
                   <Film className="w-5 h-5" />
                 </div>
-                <span className="text-xs font-mono text-muted-text">
-                  {counts.peshtok} clips
-                </span>
+                <span className="text-xs font-mono text-muted-text">{counts.peshtok} clips</span>
               </div>
               <div className="mt-6">
-                <h3 className="font-editorial text-lg font-semibold text-primary-text">PeshTok</h3>
-                <p className="mt-1 text-xs text-secondary-text leading-relaxed">
-                  Short-form video moments from your archive.
-                </p>
+                <h3 className="font-editorial text-lg font-semibold text-primary-text">Peshtok</h3>
+                <p className="mt-1 text-xs text-secondary-text leading-relaxed">A private space for short-form video experiences.</p>
               </div>
             </Card>
           </Link>
@@ -286,43 +328,22 @@ export default function HomePage() {
                 <div className="p-3 rounded-2xl bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white transition-colors">
                   <Music className="w-5 h-5" />
                 </div>
-                <span className="text-xs font-mono text-muted-text">
-                  {counts.tracks} tracks
-                </span>
+                <span className="text-xs font-mono text-muted-text">{counts.tracks} tracks</span>
               </div>
               <div className="mt-6">
                 <h3 className="font-editorial text-lg font-semibold text-primary-text">Soundtrack</h3>
-                <p className="mt-1 text-xs text-secondary-text leading-relaxed">
-                  A soundtrack for your private archive.
-                </p>
+                <p className="mt-1 text-xs text-secondary-text leading-relaxed">Music you choose to associate with your experiences.</p>
               </div>
             </Card>
           </Link>
 
-          {/* Archive */}
-          <Link href="/archive">
-            <Card interactive variant="default" className="p-5 h-full flex flex-col justify-between group">
-              <div className="flex items-center justify-between">
-                <div className="p-3 rounded-2xl bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white transition-colors">
-                  <Archive className="w-5 h-5" />
-                </div>
-                <span className="text-xs font-mono text-muted-text">Vault</span>
-              </div>
-              <div className="mt-6">
-                <h3 className="font-editorial text-lg font-semibold text-primary-text">Archive</h3>
-                <p className="mt-1 text-xs text-secondary-text leading-relaxed">
-                  Quiet. Museum-like. Every memory preserved.
-                </p>
-              </div>
-            </Card>
-          </Link>
         </div>
       </div>
 
       {/* Product footer note */}
       <div className="flex flex-col items-center justify-center text-center pt-8 border-t border-border/60">
         <p className="font-editorial text-sm text-secondary-text">
-          A private place to keep the moments, media, and music that matter.
+          A private place to keep the memories, media, and music that matter.
         </p>
       </div>
     </div>

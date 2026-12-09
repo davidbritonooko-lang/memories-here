@@ -28,6 +28,7 @@ export default function SoundtrackPage() {
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [newPlaylistTitle, setNewPlaylistTitle] = useState('');
   const [isCreatingPlaylist, setIsCreatingPlaylist] = useState(false);
@@ -100,12 +101,18 @@ export default function SoundtrackPage() {
       return;
     }
 
+    if (!rightsConfirmed) {
+      showToast('Confirm that you own or have permission to upload this audio.', 'error');
+      return;
+    }
+
     setShowUploadModal(false);
+    setRightsConfirmed(false);
     showToast(`Uploading ${files.length} track(s)...`, 'info');
 
     let successCount = 0;
     for (const file of files) {
-      const res = await uploadAndRegisterTrack(worldId, file);
+      const res = await uploadAndRegisterTrack(worldId, file, undefined, rightsConfirmed);
       if (res.data) {
         successCount++;
       }
@@ -178,7 +185,7 @@ export default function SoundtrackPage() {
             </Button>
           )}
 
-          <Button size="sm" onClick={() => setShowUploadModal(true)}>
+          <Button size="sm" onClick={() => { setRightsConfirmed(false); setShowUploadModal(true); }}>
             <Upload className="w-4 h-4 mr-1.5" />
             Add Track
           </Button>
@@ -243,7 +250,7 @@ export default function SoundtrackPage() {
             title="No soundtrack tracks yet"
             description="Upload music to accompany your moments and memories."
             action={
-              <Button size="sm" onClick={() => setShowUploadModal(true)}>
+              <Button size="sm" onClick={() => { setRightsConfirmed(false); setShowUploadModal(true); }}>
                 Upload First Track
               </Button>
             }
@@ -273,17 +280,26 @@ export default function SoundtrackPage() {
       {/* Upload Modal */}
       <Modal
         isOpen={showUploadModal}
-        onClose={() => setShowUploadModal(false)}
+        onClose={() => { setShowUploadModal(false); setRightsConfirmed(false); }}
         title="Upload Soundtrack Track"
-        description="Music will be automatically assigned sequential track numbers (TRACK 01, TRACK 02...)."
+        description="Only upload audio you own or have permission to use. Track numbers are assigned automatically."
       >
-        <div className="mt-4">
+        <div className="mt-4 flex flex-col gap-4">
+          <label className="flex items-start gap-3 rounded-xl border border-border bg-elevated/40 p-3 text-sm text-secondary-text">
+            <input
+              type="checkbox"
+              checked={rightsConfirmed}
+              onChange={(event) => setRightsConfirmed(event.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-current"
+            />
+            <span>I own this audio or have permission to upload and store it in my private Soundtrack.</span>
+          </label>
           <MediaUploadDropzone
             bucket="audio"
             accept="audio/*"
             multiple={true}
             label="Drop audio tracks here"
-            helperText="Supports MP3, M4A, WAV, AAC, and FLAC (up to 100 MB each)"
+            helperText="Supports MP3, M4A, WAV, AAC, and FLAC (up to 100 MB each). Uploading copyrighted music without permission is not allowed."
             onFilesSelected={handleFilesSelected}
           />
         </div>

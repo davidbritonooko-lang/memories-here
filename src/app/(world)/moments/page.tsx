@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { Camera, Plus, Filter, Sparkles } from 'lucide-react';
+import { Camera, Plus, Filter, Sparkles, Search } from 'lucide-react';
 import { useWorldIdentity } from '@/features/identity';
 import { momentsRepo } from '@/lib/neon/db';
 import { getSignedUrl } from '@/lib/storage/client';
@@ -11,6 +11,7 @@ import type { CreateMomentFormData } from '@/features/moments/CreateMomentModal'
 import type { MomentWithMedia } from '@/features/moments/utils';
 import { sortMomentsByDate, getHeroThumbnail } from '@/features/moments/utils';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs } from '@/components/ui/tabs';
@@ -26,16 +27,28 @@ export default function MomentsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [filter, setFilter] = useState<ViewFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [thumbnailUrls, setThumbnailUrls] = useState<Record<string, string>>({});
 
   const worldId = identity?.worldId;
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setSearchQuery(searchInput), 250);
+    return () => window.clearTimeout(timeout);
+  }, [searchInput]);
 
   // Load moments from database
   const loadMoments = useCallback(async () => {
     if (!worldId) return;
     setIsLoading(true);
     try {
-      const data = await momentsRepo.listByWorld(worldId);
+      const data = await momentsRepo.searchByWorld(worldId, {
+        query: searchQuery,
+        category: categoryFilter,
+        limit: 100,
+      });
       const typed = sortMomentsByDate((data || []) as unknown as MomentWithMedia[]);
       setMoments(typed);
 
@@ -57,11 +70,11 @@ export default function MomentsPage() {
       );
       setThumbnailUrls(urlMap);
     } catch {
-      showToast("Couldn't load your moments.", 'error');
+      showToast("Couldn't load your memories.", 'error');
     } finally {
       setIsLoading(false);
     }
-  }, [worldId, showToast]);
+  }, [worldId, showToast, searchQuery, categoryFilter]);
 
   useEffect(() => {
     void (async () => {
@@ -90,6 +103,9 @@ export default function MomentsPage() {
         world_id: worldId,
         title: formData.title,
         date: formData.date,
+        description: formData.description,
+        category: formData.category,
+        tags: formData.tags,
         is_draft: formData.is_draft,
       });
 
@@ -97,9 +113,9 @@ export default function MomentsPage() {
         sortMomentsByDate([created as unknown as MomentWithMedia, ...prev])
       );
       setShowCreateModal(false);
-      showToast('New moment created.', 'success');
+      showToast('Memory saved.', 'success');
     } catch {
-      showToast("Couldn't create moment.", 'error');
+      showToast("Couldn't save this memory.", 'error');
     }
   };
 
@@ -129,17 +145,17 @@ export default function MomentsPage() {
               <Camera className="w-5 h-5" />
             </span>
             <h1 className="font-editorial text-3xl font-semibold text-primary-text tracking-tight">
-              Moments
+              Memories
             </h1>
           </div>
           <p className="mt-1 text-sm text-secondary-text">
-            Composed memories, each one worth keeping.
+            Your personal archive of experiences worth keeping.
           </p>
         </div>
 
         <Button size="sm" onClick={() => setShowCreateModal(true)}>
           <Plus className="w-4 h-4 mr-1.5" />
-          New Moment
+          New Memory
         </Button>
       </div>
 
@@ -150,38 +166,60 @@ export default function MomentsPage() {
           onChange={(v) => setFilter(v as ViewFilter)}
           tabs={[
             { id: 'all', label: `All (${moments.length})` },
-            { id: 'published', label: `Published (${moments.length - draftCount})` },
+            { id: 'published', label: `Saved (${moments.length - draftCount})` },
             { id: 'drafts', label: `Drafts (${draftCount})` },
           ]}
         />
       )}
 
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Input
+          label="Search memories"
+          placeholder="Search titles, reflections and categories"
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          leftIcon={<Search className="w-4 h-4" />}
+        />
+        <Input
+          label="Filter by category"
+          placeholder="Enter a category"
+          value={categoryFilter}
+          onChange={(event) => setCategoryFilter(event.target.value)}
+        />
+      </div>
+
       {/* Content */}
       {isLoading ? (
         <div className="flex flex-col items-center justify-center p-12 text-center">
           <Spinner size="lg" />
-          <p className="mt-3 text-xs text-muted-text">Loading your moments...</p>
+          <p className="mt-3 text-xs text-muted-text">Loading your memories...</p>
         </div>
       ) : filteredMoments.length === 0 ? (
-        moments.length === 0 ? (
+        searchQuery.trim() || categoryFilter.trim() ? (
+          <EmptyState
+            icon={<Search className="w-6 h-6" />}
+            title="No matching memories"
+            description="Try a different search term or clear the category filter."
+          />
+        ) : moments.length === 0 ? (
           <EmptyState
             icon={<Sparkles className="w-6 h-6" />}
-            title="No moments yet"
-            description="Create your first moment to start composing beautiful memories with photos, videos, and soundtrack."
+            title="No memories yet"
+            description="Save your first memory. You can add photos, videos, reflections and soundtrack later."
             action={
               <Button size="sm" onClick={() => setShowCreateModal(true)}>
-                Create First Moment
+                Create First Memory
               </Button>
             }
           />
         ) : (
           <EmptyState
             icon={<Filter className="w-6 h-6" />}
-            title={filter === 'drafts' ? 'No drafts' : 'No published moments'}
+            title={filter === 'drafts' ? 'No drafts' : 'No saved memories'}
             description={
               filter === 'drafts'
-                ? 'All your moments are published.'
-                : 'Publish some drafts to see them here.'
+                ? 'You have no draft memories.'
+                : 'Save a memory to make it part of your archive.'
             }
           />
         )
@@ -198,7 +236,7 @@ export default function MomentsPage() {
         </div>
       )}
 
-      {/* Create Moment Modal */}
+      {/* Create Memory Modal */}
       <CreateMomentModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}

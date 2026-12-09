@@ -9,8 +9,8 @@ describe('Phase 1: Project Foundation Acceptance Tests', () => {
   it('keeps the production product name in one reusable constant', () => {
     expect(APP_NAME).toBe('Peshie');
     expect(PRODUCT_IDENTITY.name).toBe(APP_NAME);
-    expect(PRODUCT_IDENTITY.positioning).toBe('A private space for moments, media, and memories.');
-    expect(PRODUCT_IDENTITY.statement).toBe('Keep photos, videos, notes, and soundtracks together in one private space.');
+    expect(PRODUCT_IDENTITY.positioning).toBe('A private-first personal memory platform for preserving, organising and rediscovering life experiences.');
+    expect(PRODUCT_IDENTITY.statement).toBe('Capture the moments that matter, keep their context, and rediscover them over time.');
   });
 
   it('uses the central product name in the installable web manifest', () => {
@@ -40,7 +40,7 @@ describe('Phase 1: Project Foundation Acceptance Tests', () => {
 
   it('verifies the approved product information architecture according to spec section 3', () => {
     const navIds = APPROVED_NAVIGATION.map(item => item.id);
-    expect(navIds).toEqual(['home', 'moments', 'peshtok', 'soundtrack', 'archive', 'settings']);
+    expect(navIds).toEqual(['home', 'memories', 'journey', 'rediscover', 'collections', 'peshtok', 'soundtrack', 'archive', 'settings']);
   });
 
   it('correctly merges CSS utility classes via cn utility', () => {

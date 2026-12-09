@@ -243,6 +243,7 @@ export interface Database {
           duration_seconds: number;
           mime_type: string;
           file_size: number;
+          rights_confirmed_at: string | null;
           created_at: string;
           archived_at: string | null;
         };
@@ -255,6 +256,7 @@ export interface Database {
           duration_seconds?: number;
           mime_type?: string;
           file_size?: number;
+          rights_confirmed_at?: string | null;
           created_at?: string;
           archived_at?: string | null;
         };
@@ -320,11 +322,135 @@ export interface Database {
         };
         Relationships: [];
       };
+      collections: {
+        Row: {
+          id: string;
+          world_id: string;
+          title: string;
+          description: string | null;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          world_id: string;
+          title: string;
+          description?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          world_id?: string;
+          title?: string;
+          description?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      life_chapters: {
+        Row: {
+          id: string;
+          world_id: string;
+          title: string;
+          description: string | null;
+          start_date: string | null;
+          end_date: string | null;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          world_id: string;
+          title: string;
+          description?: string | null;
+          start_date?: string | null;
+          end_date?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          world_id?: string;
+          title?: string;
+          description?: string | null;
+          start_date?: string | null;
+          end_date?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      collection_moments: {
+        Row: {
+          id: string;
+          world_id: string;
+          collection_id: string;
+          moment_id: string;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          world_id: string;
+          collection_id: string;
+          moment_id: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          world_id?: string;
+          collection_id?: string;
+          moment_id?: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      chapter_moments: {
+        Row: {
+          id: string;
+          world_id: string;
+          chapter_id: string;
+          moment_id: string;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          world_id: string;
+          chapter_id: string;
+          moment_id: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          world_id?: string;
+          chapter_id?: string;
+          moment_id?: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       moments: {
         Row: {
           id: string;
           world_id: string;
           title: string;
+          description: string | null;
+          category: string | null;
+          tags: string[];
+          search_document: unknown;
           date: string;
           location_id: string | null;
           is_draft: boolean;
@@ -338,6 +464,9 @@ export interface Database {
           id?: string;
           world_id: string;
           title: string;
+          description?: string | null;
+          category?: string | null;
+          tags?: string[];
           date?: string;
           location_id?: string | null;
           is_draft?: boolean;
@@ -351,6 +480,9 @@ export interface Database {
           id?: string;
           world_id?: string;
           title?: string;
+          description?: string | null;
+          category?: string | null;
+          tags?: string[];
           date?: string;
           location_id?: string | null;
           is_draft?: boolean;
@@ -650,10 +782,29 @@ export interface Database {
         Args: {
           p_file_size: number;
           p_mime_type: string;
+          p_rights_confirmed: boolean;
           p_storage_path: string;
           p_title: string | null;
         };
         Returns: Database['public']['Tables']['tracks']['Row'][];
+      };
+      set_peshtok_like: {
+        Args: {
+          p_liked: boolean;
+          p_video_id: string;
+        };
+        Returns: Array<{
+          liked: boolean;
+          likes_count: number;
+        }>;
+      };
+      list_world_moments_on_this_day: {
+        Args: {
+          p_before_year: number;
+          p_day: number;
+          p_month: number;
+        };
+        Returns: Database['public']['Tables']['moments']['Row'][];
       };
     };
     Enums: {

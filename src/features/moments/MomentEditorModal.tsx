@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Modal } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { MOMENT_LAYOUTS } from '@/engines/moments/layouts';
@@ -12,6 +13,9 @@ import type { MomentWithMedia } from './utils';
 export interface MomentEditorFormData {
   title: string;
   date: string;
+  description: string;
+  category: string;
+  tags: string;
   layout: MomentLayoutType;
   is_draft: boolean;
   keep_offline: boolean;
@@ -33,6 +37,9 @@ export function MomentEditorModal({
   const initialLayout = (moment.presentation_settings?.layout as MomentLayoutType) || 'single-hero';
   const [title, setTitle] = useState(moment.title);
   const [date, setDate] = useState(moment.date);
+  const [description, setDescription] = useState(moment.description ?? '');
+  const [category, setCategory] = useState(moment.category ?? '');
+  const [tags, setTags] = useState((moment.tags ?? []).join(', '));
   const [layout, setLayout] = useState<MomentLayoutType>(initialLayout);
   const [isDraft, setIsDraft] = useState(moment.is_draft);
   const [keepOffline, setKeepOffline] = useState(Boolean(moment.keep_offline));
@@ -47,6 +54,9 @@ export function MomentEditorModal({
       await onSave({
         title: title.trim(),
         date,
+        description,
+        category,
+        tags,
         layout,
         is_draft: isDraft,
         keep_offline: keepOffline,
@@ -61,8 +71,8 @@ export function MomentEditorModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Edit Moment"
-      description="Refine presentation layout, title, and offline availability."
+      title="Edit Memory"
+      description="Update the details and presentation of this memory."
     >
       <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
         <Input
@@ -78,6 +88,28 @@ export function MomentEditorModal({
           value={date}
           onChange={(e) => setDate(e.target.value)}
           required
+        />
+
+        <Textarea
+          label="Reflection"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={5000}
+        />
+
+        <Input
+          label="Category"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          maxLength={60}
+        />
+
+        <Input
+          label="Tags"
+          value={tags}
+          onChange={(e) => setTags(e.target.value)}
+          helperText="Separate tags with commas."
+          maxLength={300}
         />
 
         {/* Layout Selector */}
@@ -119,7 +151,7 @@ export function MomentEditorModal({
               onChange={(e) => setIsDraft(e.target.checked)}
               className="w-4 h-4 rounded border-border text-accent focus:ring-accent/30"
             />
-            <span className="text-sm text-secondary-text">Draft (hide from public view)</span>
+            <span className="text-sm text-secondary-text">Draft (continue editing later)</span>
           </label>
 
           <label className="flex items-center gap-2.5 cursor-pointer select-none">

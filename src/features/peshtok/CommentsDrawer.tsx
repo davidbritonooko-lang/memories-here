@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Send, Sparkles } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { peshtokRepo } from '@/lib/neon/db';
 import type { Comment } from '@/types';
-import { generateRandomSimulatedComment } from './simulated-comments';
 import { formatMomentDate } from '@/features/moments/utils';
 import { useToast } from '@/components/ui/toast';
 
@@ -18,6 +17,7 @@ export interface CommentsDrawerProps {
   videoId: string;
   worldId: string;
   currentUserName: string;
+  onCommentAdded?: () => void;
 }
 
 export function CommentsDrawer({
@@ -26,6 +26,7 @@ export function CommentsDrawer({
   videoId,
   worldId,
   currentUserName,
+  onCommentAdded,
 }: CommentsDrawerProps) {
   const { showToast } = useToast();
   const [commentsState, setCommentsState] = useState<{
@@ -54,7 +55,7 @@ export function CommentsDrawer({
       } catch {
         if (!cancelled) {
           setCommentsState({ videoId, comments: [], status: 'loaded' });
-          showToast("Couldn't load comments.", 'error');
+          showToast("Couldn't load notes.", 'error');
         }
       }
     };
@@ -93,46 +94,25 @@ export function CommentsDrawer({
         video_id: videoId,
         author_name: currentUserName || 'Me',
         content: newCommentText.trim(),
-        is_simulated: false,
       });
 
       appendComment(created as unknown as Comment);
+      onCommentAdded?.();
       setNewCommentText('');
     } catch {
-      showToast("Couldn't add your comment.", 'error');
+      showToast("Couldn't save your note.", 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleAddExampleComment = async () => {
-    if (!worldId) {
-      showToast('Your private space is unavailable. Reconnect and try again.', 'error');
-      return;
-    }
-
-    try {
-      const simulated = generateRandomSimulatedComment();
-      const created = await peshtokRepo.addComment({
-        world_id: worldId,
-        video_id: videoId,
-        author_name: simulated.author_name,
-        content: simulated.content,
-        is_simulated: true,
-      });
-
-      appendComment(created as unknown as Comment);
-    } catch {
-      showToast("Couldn't add the sample comment.", 'error');
-    }
-  };
 
   return (
     <Sheet
       isOpen={isOpen}
       onClose={onClose}
-      title={`Comments (${comments.length})`}
-      description="Comments and notes for this clip."
+      title={`Notes (${comments.length})`}
+      description="Private notes to keep context with this video."
     >
       <div className="flex flex-col gap-4 max-h-[60vh]">
         {/* Comments List */}
@@ -143,16 +123,7 @@ export function CommentsDrawer({
             </div>
           ) : comments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center text-muted-text">
-              <p className="text-xs">No comments yet.</p>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleAddExampleComment}
-                disabled={!worldId}
-                className="mt-2 text-accent text-xs"
-              >
-                <Sparkles className="w-3.5 h-3.5 mr-1" /> Add example comment
-              </Button>
+              <p className="text-xs">No notes yet.</p>
             </div>
           ) : (
             comments.map((comment) => (
@@ -169,9 +140,6 @@ export function CommentsDrawer({
                     <span className="text-xs font-medium text-primary-text">
                       {comment.author_name}
                     </span>
-                    {comment.is_simulated && (
-                      <span className="text-[10px] text-accent/80 font-mono">SAMPLE</span>
-                    )}
                     <span className="text-[10px] text-muted-text ml-auto">
                       {formatMomentDate(comment.created_at, 'short')}
                     </span>
@@ -188,7 +156,7 @@ export function CommentsDrawer({
         {/* Input Bar */}
         <form onSubmit={handleAddComment} className="flex items-center gap-2 pt-2 border-t border-border">
           <Input
-            placeholder="Add a comment..."
+            placeholder="Add a note about this video..."
             value={newCommentText}
             onChange={(e) => setNewCommentText(e.target.value)}
             className="flex-1 text-xs"
@@ -198,16 +166,6 @@ export function CommentsDrawer({
             {isSubmitting ? <Spinner size="sm" /> : <Send className="w-4 h-4" />}
           </Button>
 
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleAddExampleComment}
-            disabled={!worldId}
-            title="Add generated sample comment"
-          >
-            <Sparkles className="w-4 h-4 text-accent" />
-          </Button>
         </form>
       </div>
     </Sheet>

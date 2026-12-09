@@ -97,5 +97,12 @@ describe('Phase 7: Media Foundation Acceptance Tests', () => {
       expect(res.data).toBeNull();
       expect(res.error).toBeDefined();
     });
+
+    it('requires a rights attestation before uploading audio', async () => {
+      const validAudio = new File(['audio'], 'track.mp3', { type: 'audio/mpeg' });
+      const res = await uploadAndRegisterTrack('world-test', validAudio);
+      expect(res.data).toBeNull();
+      expect(res.error).toContain('own or have permission');
+    });
   });
 });

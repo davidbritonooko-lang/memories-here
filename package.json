@@ -17,6 +17,7 @@
     "@neon/postgrest-js": "^0.3.0",
     "@neondatabase/serverless": "^1.2.2",
     "clsx": "^2.1.1",
+    "fflate": "^0.8.4",
     "framer-motion": "^14.0.0",
     "lucide-react": "^1.52.0",
     "next": "16.4.6",

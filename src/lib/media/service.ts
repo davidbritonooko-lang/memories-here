@@ -191,8 +191,10 @@ export async function uploadAndRegisterVideo(
 export async function uploadAndRegisterTrack(
   worldId: string,
   file: File,
-  title?: string
+  title?: string,
+  rightsConfirmed = false
 ): Promise<ProcessMediaResult<Track>> {
+  if (!rightsConfirmed) return { data: null, error: 'Confirm that you own or have permission to upload this audio.' };
   const validationError = validateMediaFile('audio', file);
   if (validationError) return { data: null, error: validationError };
 
@@ -209,6 +211,7 @@ export async function uploadAndRegisterTrack(
       storage_path: uploadRes.data.path,
       mime_type: file.type || 'audio/mpeg',
       file_size: file.size,
+      rights_confirmed: rightsConfirmed,
     });
 
     return {

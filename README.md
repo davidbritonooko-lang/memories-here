@@ -46,7 +46,7 @@ The phase labels reflect the implementation history in this repository; they are
 
 1. Copy .env.example to .env.local.
 2. Set the Neon database URL, Data API URL, ES256 private key, and private object-storage credentials.
-3. Apply neon/migrations/001_initial_schema.sql, then 003 through 007, in numeric order. 002_storage_buckets.sql documents the separately provisioned Neon Object Storage bucket; it is not a SQL migration.
+3. Apply neon/migrations/001_initial_schema.sql, then 003 through 013, in numeric order. 002_storage_buckets.sql documents the separately provisioned Neon Object Storage bucket; it is not a SQL migration.
 4. Install dependencies and start the app:
 
    ~~~bash
@@ -56,7 +56,7 @@ The phase labels reflect the implementation history in this repository; they are
 
 5. Open http://localhost:3000.
 
-Do not deploy against a database that has only some of the migrations applied. Migration 003_private_world_auth.sql hashes existing recovery keys, removes the raw key column, and replaces earlier access policies. Migration 006_world_preferences_update.sql permits authenticated worlds to update only their own preferences and updated_at columns.
+Do not deploy against a database that has only some of the migrations applied. Migration 003_private_world_auth.sql hashes existing recovery keys, removes the raw key column, and replaces earlier access policies. Migration 006_world_preferences_update.sql permits authenticated worlds to update only their own preferences and updated_at columns. Migrations 008–013 harden private Peshtok engagement and RLS, add world-scoped memory organisation and search, record and enforce Soundtrack upload-rights attestations, and keep comment counters correct when notes move between videos.
 
 ## Neon project configuration
 

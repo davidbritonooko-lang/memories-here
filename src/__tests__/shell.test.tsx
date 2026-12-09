@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { APPROVED_NAVIGATION } from '@/types/constants';
 
 // Mock next/navigation
@@ -24,10 +25,10 @@ describe('Phase 3: Application Shell Acceptance Tests', () => {
   });
 
   describe('Information Architecture — Approved Navigation (Spec Section 3)', () => {
-    it('approved navigation contains exactly 6 areas in order', () => {
+    it('approved navigation contains the 9 product destinations in order', () => {
       const ids = APPROVED_NAVIGATION.map(item => item.id);
-      expect(ids).toHaveLength(6);
-      expect(ids).toEqual(['home', 'moments', 'peshtok', 'soundtrack', 'archive', 'settings']);
+      expect(ids).toHaveLength(9);
+      expect(ids).toEqual(['home', 'memories', 'journey', 'rediscover', 'collections', 'peshtok', 'soundtrack', 'archive', 'settings']);
     });
 
     it('all approved navigation items have valid hrefs starting with /', () => {
@@ -44,11 +45,20 @@ describe('Phase 3: Application Shell Acceptance Tests', () => {
       expect(nav).toBeDefined();
     });
 
-    it('renders all 6 approved navigation links', () => {
+    it('renders four primary links and a separate More destination control', () => {
       render(<BottomNav />);
       const nav = screen.getByRole('navigation', { name: /main navigation/i });
       const links = within(nav).getAllByRole('link');
-      expect(links.length).toBe(6);
+      expect(links.length).toBe(4);
+      expect(screen.getByRole('button', { name: /open more destinations/i })).toBeDefined();
+    });
+
+    it('opens the More sheet with secondary destinations', async () => {
+      const user = userEvent.setup();
+      render(<BottomNav />);
+      await user.click(screen.getByRole('button', { name: /open more destinations/i }));
+      const moreNav = screen.getByRole('navigation', { name: /more destinations/i });
+      expect(within(moreNav).getAllByRole('link')).toHaveLength(5);
     });
 
     it('marks Home link as active (aria-current=page) on root path', () => {
@@ -107,12 +117,12 @@ describe('Phase 3: Application Shell Acceptance Tests', () => {
       expect(link?.getAttribute('href')).toBe('/');
     });
 
-    it('contains exactly 6 approved navigation links inside inner nav', () => {
+    it('contains all 9 approved navigation links inside inner nav', () => {
       const { container } = render(<SideNav />);
       const innerNav = container.querySelector('nav');
       expect(innerNav).not.toBeNull();
       const links = innerNav!.querySelectorAll('a');
-      expect(links.length).toBe(6);
+      expect(links.length).toBe(9);
     });
 
     it('Home link is marked active on root path', () => {

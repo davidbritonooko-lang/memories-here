@@ -6,8 +6,3 @@ export type { CommentsDrawerProps } from './CommentsDrawer';
 
 export { UploadPeshTokModal } from './UploadPeshTokModal';
 export type { UploadPeshTokModalProps } from './UploadPeshTokModal';
-
-export {
-  SIMULATED_COMMENT_POOL,
-  generateRandomSimulatedComment,
-} from './simulated-comments';

@@ -96,6 +96,7 @@ export interface Track {
   duration_seconds: number;
   mime_type: string;
   file_size: number;
+  rights_confirmed_at?: string | null;
   created_at: string;
   archived_at?: string | null;
 }
@@ -134,6 +135,9 @@ export interface Moment {
   id: string;
   world_id: string;
   title: string;
+  description?: string | null;
+  category?: string | null;
+  tags?: string[];
   date: string;
   location_id?: string | null;
   location?: Location;
@@ -172,6 +176,46 @@ export interface MomentTrack {
   track_id: string;
   track?: Track;
   sort_order: number;
+}
+
+export interface Collection {
+  id: string;
+  world_id: string;
+  title: string;
+  description?: string | null;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LifeChapter {
+  id: string;
+  world_id: string;
+  title: string;
+  description?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CollectionMoment {
+  id: string;
+  world_id: string;
+  collection_id: string;
+  moment_id: string;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface ChapterMoment {
+  id: string;
+  world_id: string;
+  chapter_id: string;
+  moment_id: string;
+  sort_order: number;
+  created_at: string;
 }
 
 export type PeshTokProfileTheme =

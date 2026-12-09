@@ -1,10 +1,8 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Heart, MessageCircle, Volume2, VolumeX, Sparkles } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { MessageCircle, Volume2, VolumeX, Sparkles } from 'lucide-react';
 import { useMusic } from '@/engines/music';
-import { peshtokRepo } from '@/lib/neon/db';
 import type { PeshTokVideo } from '@/types';
 import { CommentsDrawer } from './CommentsDrawer';
 
@@ -30,9 +28,7 @@ export function PeshTokVideoCard({
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [likesCount, setLikesCount] = useState(item.likes_count || 0);
-  const [hasLiked, setHasLiked] = useState(false);
-  const [showHeartAnim, setShowHeartAnim] = useState(false);
+  const [commentsCount, setCommentsCount] = useState(item.comments_count || 0);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
 
   // Autoplay / Pause when active in view
@@ -68,29 +64,6 @@ export function PeshTokVideoCard({
     }
   };
 
-  const handleLike = async () => {
-    const nextState = !hasLiked;
-    setHasLiked(nextState);
-    setLikesCount((prev) => (nextState ? prev + 1 : Math.max(0, prev - 1)));
-    if (nextState) setShowHeartAnim(true);
-
-    try {
-      await peshtokRepo.toggleLike(worldId, item.id);
-    } catch {
-      // Revert on error
-      setHasLiked(!nextState);
-      setLikesCount((prev) => (!nextState ? prev + 1 : Math.max(0, prev - 1)));
-    }
-  };
-
-  const handleDoubleTap = () => {
-    if (!hasLiked) {
-      handleLike();
-    } else {
-      setShowHeartAnim(true);
-    }
-  };
-
   return (
     <div className="relative w-full max-w-sm sm:max-w-md h-[80vh] sm:h-[84vh] mx-auto rounded-3xl overflow-hidden bg-black shadow-2xl snap-center shrink-0 select-none">
       {/* Video Element */}
@@ -104,25 +77,8 @@ export function PeshTokVideoCard({
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onClick={togglePlay}
-        onDoubleClick={handleDoubleTap}
         className="w-full h-full object-cover cursor-pointer"
       />
-
-      {/* Floating Animated Heart on Double Tap */}
-      <AnimatePresence>
-        {showHeartAnim && (
-          <motion.div
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1.5, opacity: 1 }}
-            exit={{ scale: 2, opacity: 0 }}
-            transition={{ duration: 0.6 }}
-            onAnimationComplete={() => setShowHeartAnim(false)}
-            className="absolute inset-0 flex items-center justify-center pointer-events-none z-30"
-          >
-            <Heart className="w-24 h-24 fill-red-500 text-red-500 drop-shadow-lg" />
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Play / Pause Center Overlay Indicator */}
       {!isPlaying && (
@@ -138,29 +94,10 @@ export function PeshTokVideoCard({
 
       {/* Right-Hand Action Bar */}
       <div className="absolute right-3 bottom-20 flex flex-col items-center gap-4 z-20">
-        {/* Like Button */}
-        <button
-          type="button"
-          aria-label="Like video"
-          onClick={handleLike}
-          className="flex flex-col items-center gap-1 group"
-        >
-          <div
-            className={`p-3 rounded-full backdrop-blur-md transition-transform active:scale-90 ${
-              hasLiked ? 'bg-red-500/80 text-white' : 'bg-black/40 text-white hover:bg-black/60'
-            }`}
-          >
-            <Heart className={`w-6 h-6 ${hasLiked ? 'fill-current' : ''}`} />
-          </div>
-          <span className="text-[11px] font-semibold text-white drop-shadow">
-            {likesCount}
-          </span>
-        </button>
-
         {/* Comment Button */}
         <button
           type="button"
-          aria-label="Open comments"
+          aria-label="Open notes"
           onClick={() => setIsCommentsOpen(true)}
           className="flex flex-col items-center gap-1 group"
         >
@@ -168,7 +105,7 @@ export function PeshTokVideoCard({
             <MessageCircle className="w-6 h-6" />
           </div>
           <span className="text-[11px] font-semibold text-white drop-shadow">
-            {item.comments_count || 0}
+            {commentsCount}
           </span>
         </button>
 
@@ -204,13 +141,14 @@ export function PeshTokVideoCard({
       {/* Bottom Gradient Fade */}
       <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/80 via-black/30 to-transparent pointer-events-none" />
 
-      {/* Comments Drawer */}
+      {/* Private video notes */}
       <CommentsDrawer
         isOpen={isCommentsOpen}
         onClose={() => setIsCommentsOpen(false)}
         videoId={item.id}
         worldId={worldId}
         currentUserName={currentUserName}
+        onCommentAdded={() => setCommentsCount((count) => count + 1)}
       />
     </div>
   );

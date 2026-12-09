@@ -68,7 +68,7 @@ export function MomentDetailView({ momentId }: MomentDetailViewProps) {
       const data = await momentsRepo.getById(momentId);
       if (!data) {
         showToast('Moment not found', 'error');
-        router.push('/moments');
+        router.push('/memories');
         return;
       }
       const typed = data as unknown as MomentWithMedia;
@@ -147,11 +147,14 @@ export function MomentDetailView({ momentId }: MomentDetailViewProps) {
       await momentsRepo.update(momentId, {
         title: formData.title,
         date: formData.date,
+        description: formData.description.trim() || null,
+        category: formData.category.trim() || null,
+        tags: [...new Set(formData.tags.split(',').map((tag) => tag.trim()).filter(Boolean))],
         is_draft: formData.is_draft,
         keep_offline: formData.keep_offline,
         presentation_settings: { layout: formData.layout },
       });
-      showToast('Moment updated.', 'success');
+      showToast('Memory updated.', 'success');
       await loadMoment();
     } catch {
       showToast("Couldn't save changes.", 'error');
@@ -165,8 +168,8 @@ export function MomentDetailView({ momentId }: MomentDetailViewProps) {
 
     try {
       await momentsRepo.softDelete(moment.id, moment.world_id);
-      showToast('Moment moved to archive.', 'success');
-      router.push('/moments');
+      showToast('Memory moved to archive.', 'success');
+      router.push('/memories');
     } catch {
       showToast("Couldn't archive moment.", 'error');
     }
@@ -181,7 +184,7 @@ export function MomentDetailView({ momentId }: MomentDetailViewProps) {
         await momentsRepo.removeVideo(item.joinId);
       }
       setMediaItems((prev) => prev.filter((m) => m.joinId !== item.joinId));
-      showToast('Media removed from moment.', 'success');
+      showToast('Media removed from memory.', 'success');
     } catch {
       showToast("Couldn't remove media item.", 'error');
     }
@@ -206,7 +209,7 @@ export function MomentDetailView({ momentId }: MomentDetailViewProps) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 text-center">
         <Spinner size="lg" />
-        <p className="mt-4 text-xs text-muted-text">Opening moment memory...</p>
+        <p className="mt-4 text-xs text-muted-text">Opening memory...</p>
       </div>
     );
   }
@@ -230,7 +233,7 @@ export function MomentDetailView({ momentId }: MomentDetailViewProps) {
       {/* Top Navigation & Action Bar */}
       <div className="flex items-center justify-between gap-4">
         <Link
-          href="/moments"
+          href="/memories"
           className="inline-flex items-center gap-2 text-xs font-medium text-secondary-text hover:text-primary-text transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -295,6 +298,13 @@ export function MomentDetailView({ momentId }: MomentDetailViewProps) {
         <h1 className="font-editorial text-3xl sm:text-4xl md:text-5xl font-semibold text-primary-text tracking-tight">
           {moment.title}
         </h1>
+        {moment.description && <p className="max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-secondary-text">{moment.description}</p>}
+        {(moment.category || (moment.tags?.length ?? 0) > 0) && (
+          <div className="flex flex-wrap gap-2">
+            {moment.category && <span className="rounded-full bg-accent/10 px-3 py-1 text-xs text-accent">{moment.category}</span>}
+            {(moment.tags ?? []).map((tag) => <span key={tag} className="rounded-full bg-elevated px-3 py-1 text-xs text-muted-text">#{tag}</span>)}
+          </div>
+        )}
       </div>
 
       {/* Attached Soundtrack Bar (if present) */}

@@ -24,7 +24,7 @@ export function MomentCard({ moment, thumbnailUrl, onArchive }: MomentCardProps)
   return (
     <Card interactive variant="default" className="group relative">
       <Link
-        href={`/moments/${moment.id}`}
+        href={`/memories/${moment.id}`}
         className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-2xl"
       >
         {/* Hero Thumbnail */}
@@ -93,6 +93,19 @@ export function MomentCard({ moment, thumbnailUrl, onArchive }: MomentCardProps)
               </>
             )}
           </div>
+
+          {moment.description && (
+            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-secondary-text">
+              {moment.description}
+            </p>
+          )}
+
+          {(moment.category || (moment.tags?.length ?? 0) > 0) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {moment.category && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] text-accent">{moment.category}</span>}
+              {(moment.tags ?? []).slice(0, 3).map((tag) => <span key={tag} className="rounded-full bg-elevated px-2 py-0.5 text-[10px] text-muted-text">#{tag}</span>)}
+            </div>
+          )}
 
           <p className="mt-1.5 text-[11px] text-secondary-text">
             {summary}

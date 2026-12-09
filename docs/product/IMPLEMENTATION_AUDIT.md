@@ -97,3 +97,41 @@ Executed in a clean ephemeral development box against the audited branch:
 5. Add efficient timeline, search and rediscovery queries.
 6. Add responsive/accessibility and real-device acceptance coverage.
 7. Complete operational, legal, user research and monetisation gates before public launch.
+
+
+## 6. Follow-up implementation completed on the product branch
+
+- Removed the generated sample-comment action and its synthetic-comment generator from the product UI and feature exports. Legacy rows marked `is_simulated` are excluded from comment retrieval.
+- Replaced the client read-then-write like operation with an explicit idempotent RPC; added a unique `(world_id, video_id)` index and authoritative count update.
+- Added comment-count maintenance and corrected ambiguous child-row references in the comments/likes RLS policies.
+- Added optional memory reflection, category and tags; indexed full-text search.
+- Added world-scoped Collections and Life Chapters with composite foreign keys that prevent cross-world associations.
+- Added paginated timeline retrieval and an On This Day RPC.
+- Updated the user-facing term to Memories while retaining `/moments` and existing database names for compatibility.
+- Added mobile More navigation and expanded desktop destinations.
+- Added an explicit Soundtrack upload rights attestation, stored as `rights_confirmed_at` and enforced by the registration RPC.
+
+### Preview database verification
+
+Migrations 008–011 were applied to the isolated Preview Neon branch and recorded in `internal.schema_migrations`. Disposable test worlds were created and removed. Verified: like creation is idempotent; unlike returns a zero count; cross-world Peshtok likes are rejected; comment counts update; search returns matching memory text; On This Day returns prior-year matching dates; valid collection/chapter associations work; cross-world associations fail at the composite foreign key; and Soundtrack registration rejects missing rights confirmation and records a timestamp when confirmed. Test-world, test-like, test-comment, collection, chapter and track rows were cleaned up.
+
+### Remaining audit gaps
+
+- Full live browser identity/session/upload/download round-trip remains unverified because the protected Preview runtime has not yet been exercised with an authenticated browser session.
+- Timeline and organisation pickers currently cap at 100 memories; cursor pagination remains required for very large archives.
+- User research, legal review, production restore drills, physical-device accessibility checks, beta testing and commercial approval remain external gates.
+
+- Added a streaming private-world ZIP export containing a structured JSON manifest and original photos, videos, audio and thumbnails. The endpoint requires the private-world cookie, validates world-scoped object paths and avoids buffering the complete archive in memory. Archive contents are not encrypted; the UI warns users to store exports securely.
+- Added a required Soundtrack rights attestation, revoked direct track INSERT for authenticated clients, moved registration into a guarded SECURITY DEFINER RPC and made the attestation timestamp immutable.
+- Added migration 013 so comment counts are corrected on both old and new parent videos when a note is moved.
+
+
+## Final local validation for the current implementation snapshot
+
+- Node.js 26.14 used for checks (the ephemeral box's default Node 25.9 does not satisfy the repository's `26.x` engine requirement).
+- `tsc --noEmit`: passed.
+- ESLint: passed with no warnings.
+- Vitest: 18 test files, 166 tests passed before the final migration assertion additions; rerun the suite after the final commit for the authoritative count.
+- `next build`: passed; `/api/export`, `/memories`, `/journey`, `/collections` and `/rediscover` are included in the build output.
+- `npm audit --audit-level=high`: zero vulnerabilities.
+- ZIP archive stream tests cover a manifest, a media stream and an empty-media archive. Export-route tests cover unauthenticated and cross-origin rejection. Full authenticated Preview archive download remains unverified.
